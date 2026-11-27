@@ -9,6 +9,7 @@ const { rows, waitingForPartner } = defineProps<{
   rows: Row[]
   waitingForPartner: boolean
 }>()
+const emit = defineEmits<{ fused: [card: HTMLElement] }>()
 
 const liveIndex = computed(() => {
   const revealed = rows.filter((row) => row.isComplete)
@@ -144,6 +145,7 @@ const copyInvite = async () => {
         :row="row"
         :live="row.index === liveIndex && !row.isFusion"
         :is-current="row.index === lastIndex && !row.isComplete"
+        @fused="(card) => emit('fused', card)"
       />
     </ol>
   </div>

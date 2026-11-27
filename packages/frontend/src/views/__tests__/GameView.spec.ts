@@ -17,6 +17,13 @@ const playMessage = (userId: string, content: string) => ({
   date: new Date(2026, 0, 1, 9, 5).getTime(),
 })
 
+const sameWordRound = {
+  roundId: 1,
+  isComplete: true,
+  messagesSimilarity: [{ sourceId: 'm-alice', targetId: 'm-bob', score: 1 }],
+  messages: [playMessage('alice', 'plage'), playMessage('bob', 'plage')],
+}
+
 describe('Game page', () => {
   let app: Awaited<ReturnType<typeof renderApp>>
   let startedGame: Game
@@ -164,7 +171,7 @@ describe('Game page', () => {
     expect(wrapper.text()).toContain('apple')
   })
 
-  it('announces the victory and hides the bet form', async () => {
+  it('plays the fusion when both write the same word, then shows the end screen', async () => {
     fakeGameServer.games = [startedGame]
     app = await renderApp('/game/g1')
     await vi.waitFor(() => expect(app.wrapper.find('form').exists()).toBe(true))
@@ -172,18 +179,29 @@ describe('Game page', () => {
     fakeGameServer.send('PLAY_ROUND', {
       ...startedGame,
       settings: { ...startedGame.settings, status: 'win' },
+      rounds: [sameWordRound],
     })
 
-    await vi.waitFor(() => expect(app.wrapper.text()).toContain('Tu as gagné'))
+    await vi.waitFor(() => expect(app.wrapper.find('[data-fused]').text()).toContain('plage'))
+    await vi.waitFor(() => expect(app.wrapper.text()).toContain('Même mot au round 1'), {
+      timeout: 4000,
+    })
+    expect(app.wrapper.find('[aria-label="3 étoiles sur 3"]').exists()).toBe(true)
     expect(app.wrapper.find('form').exists()).toBe(false)
   })
 
   it('goes home after the game without deleting it for the other players', async () => {
     fakeGameServer.games = [
-      buildGame({ gameId: 'g1', players: [alice, bob], settings: { name: 'Duo', status: 'win' } }),
+      buildGame({
+        gameId: 'g1',
+        players: [alice, bob],
+        rounds: [sameWordRound],
+        settings: { name: 'Duo', status: 'win' },
+      }),
     ]
     app = await renderApp('/game/g1')
-    await vi.waitFor(() => expect(app.wrapper.text()).toContain('Tu as gagné'))
+    // Already won when the page loads: the end screen shows at once
+    await vi.waitFor(() => expect(app.wrapper.text()).toContain('Même mot au round 1'))
 
     const goHome = app.wrapper.findAll('a').find((link) => link.text() === "Retour à l'accueil")!
     await goHome.trigger('click')
@@ -220,7 +238,7 @@ describe('Game page', () => {
       ...almostOver,
       settings: { ...almostOver.settings, status: 'loss' },
     })
-    await vi.waitFor(() => expect(app.wrapper.text()).toContain('Tu as perdu'))
+    await vi.waitFor(() => expect(app.wrapper.text()).toContain('Pas cette fois'))
     // Checked last, so that a message sent at zero has had time to arrive
     expect(fakeGameServer.receivedEvents('END_GAME')).toEqual([])
   })

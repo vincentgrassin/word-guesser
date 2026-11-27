@@ -1,6 +1,6 @@
 # 04 - Fusion and end screen
 
-Status: open
+Status: done
 Blocked by: 03
 
 ## What
@@ -27,3 +27,11 @@ The winning moment and the end of a game. See the spec, sections A round (step 6
 
 - Win and loss both show the end screen, with a human partner and with the bot.
 - Tests for `endSummary` pass.
+
+## Comments
+
+### 2026-11-27 - Implemented
+
+- Logic in `src/game/end.ts` (`endSummary`, `starsFor`, thresholds in `STAR_ROUNDS`). Components: `EndScreen`, `ConfettiBurst` (hand-written canvas, no dependency).
+- Time used is counted from `startedAt` (the clock starts after round 1), so a win in round 1 shows 00:00.
+- Ended while on screen: a win waits for the fusion (end screen ~1.7 s after the cards merge, 2.6 s at most), a loss shows the end screen after 0.6 s. Already ended on page load: the end screen shows at once.

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import WordCard from '@/components/game/WordCard.vue'
 import { CARD_GAP, HEAT_LABELS, cardGap, closeness, heatColor, heatOf } from '@/game/heat'
 import type { PathRow } from '@/game/path'
@@ -12,8 +12,15 @@ const { row, live, isCurrent } = defineProps<{
   isCurrent: boolean
 }>()
 
+const emit = defineEmits<{ fused: [card: HTMLElement] }>()
+
 const heat = computed(() => heatOf(row.score))
-const gap = computed(() => (row.isComplete ? cardGap(row.score) : CARD_GAP.max))
+const levelClass = computed(() => (row.isFusion ? 'lvl-fusion' : `lvl-${heat.value.level}`))
+const heatTone = computed(() => (row.isFusion ? 'var(--color-gold)' : heatColor(heat.value.level)))
+const gap = computed(() => {
+  if (row.isFusion) return CARD_GAP.min
+  return row.isComplete ? cardGap(row.score) : CARD_GAP.max
+})
 const gaugeEmpty = computed(() =>
   typeof row.score === 'number' ? (1 - closeness(row.score)) * 100 : 100,
 )
@@ -30,18 +37,66 @@ watch(
     revealTimer = setTimeout(() => (justRevealed.value = false), 700)
   },
 )
-onUnmounted(() => clearTimeout(revealTimer))
+// Fusion: after the partner's card flips, both cards slide together and merge
+// into one gold card. Already merged when the page loads on a won game.
+const FLIP_MS = 430
+const MERGE_MS = 430
+const rowEl = ref<HTMLElement>()
+const fusedEl = ref<HTMLElement>()
+const fusion = ref<'none' | 'merging' | 'fused'>(row.isFusion ? 'fused' : 'none')
+const fusionTimers: ReturnType<typeof setTimeout>[] = []
+const reducedMotion = () =>
+  typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+
+const merge = () => {
+  const el = rowEl.value
+  if (el) {
+    const box = el.getBoundingClientRect()
+    const center = box.left + box.width / 2
+    el.querySelectorAll<HTMLElement>('.slot').forEach((slot) => {
+      const slotBox = slot.getBoundingClientRect()
+      slot.style.setProperty('--dx', `${center - (slotBox.left + slotBox.width / 2)}px`)
+    })
+  }
+  fusion.value = 'merging'
+  fusionTimers.push(
+    setTimeout(async () => {
+      fusion.value = 'fused'
+      await nextTick()
+      if (fusedEl.value) emit('fused', fusedEl.value)
+    }, MERGE_MS),
+  )
+}
+
+watch(
+  () => row.isFusion,
+  (isFusion, wasFusion) => {
+    if (!isFusion || wasFusion !== false) return
+    fusionTimers.push(setTimeout(merge, reducedMotion() ? 0 : FLIP_MS))
+  },
+)
+onUnmounted(() => {
+  clearTimeout(revealTimer)
+  fusionTimers.forEach(clearTimeout)
+})
 </script>
 
 <template>
   <li
+    ref="rowEl"
     data-row
     :class="[
       'row',
-      `lvl-${heat.level}`,
-      { complete: row.isComplete, live, 'just-revealed': justRevealed },
+      levelClass,
+      {
+        complete: row.isComplete,
+        live,
+        'just-revealed': justRevealed,
+        merging: fusion !== 'none',
+        'is-fused': fusion === 'fused',
+      },
     ]"
-    :style="{ '--gap': `${gap}px`, '--heat': heatColor(heat.level) }"
+    :style="{ '--gap': `${gap}px`, '--heat': heatTone }"
   >
     <div class="slot" data-side="me">
       <WordCard :seat="row.me" side="me" :revealed="true" :is-current="isCurrent" />
@@ -69,6 +124,11 @@ onUnmounted(() => clearTimeout(revealTimer))
         :revealed="row.isComplete"
         :is-current="isCurrent"
       />
+    </div>
+    <div v-if="fusion === 'fused'" ref="fusedEl" class="fused" data-fused>
+      <span class="fused-tag fused-tag-me">Toi</span>
+      <span class="fused-tag fused-tag-partner">{{ row.partner?.user.userName }}</span>
+      {{ row.me.word }}
     </div>
   </li>
 </template>
@@ -181,6 +241,85 @@ onUnmounted(() => clearTimeout(revealTimer))
 }
 .row.live:is(.lvl-medium, .lvl-high, .lvl-extreme) .gauge {
   animation: glow-gauge var(--beat) ease-in-out infinite;
+}
+
+/* Fusion: the cards slide to the centre with a little run-up, then a gold card replaces them */
+.row.merging .slot {
+  transform: translateX(var(--dx, 0)) scale(0.9);
+  transition: transform 0.42s cubic-bezier(0.55, -0.4, 0.75, 1);
+}
+.row.merging .link {
+  opacity: 0;
+  transform: scale(0.3);
+  transition:
+    opacity 0.25s,
+    transform 0.3s;
+}
+.row.is-fused .slot {
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.fused {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 2;
+  transform: translate(-50%, -50%);
+  padding: 16px 26px;
+  white-space: nowrap;
+  background: var(--color-gold);
+  color: var(--color-ink);
+  border: 3px solid var(--color-ink);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(1.5rem, 7vw, 2rem);
+  line-height: 1;
+  animation:
+    fuse 0.6s cubic-bezier(0.2, 1.7, 0.4, 1) both,
+    glow-gold 1.4s ease-in-out 0.6s infinite;
+}
+.fused-tag {
+  position: absolute;
+  top: -12px;
+  padding: 0 6px;
+  border: 2px solid var(--color-ink);
+  font-family: Inter, system-ui, sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.6;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.fused-tag-me {
+  left: 8px;
+  background: var(--color-me);
+}
+.fused-tag-partner {
+  right: 8px;
+  background: var(--color-partner);
+}
+@keyframes fuse {
+  from {
+    transform: translate(-50%, -50%) scale(0.3) rotate(-8deg);
+    opacity: 0;
+  }
+  to {
+    transform: translate(-50%, -50%) scale(1) rotate(0);
+    opacity: 1;
+  }
+}
+@keyframes glow-gold {
+  0%,
+  100% {
+    box-shadow:
+      6px 6px 0 var(--color-ink),
+      0 0 0 0 transparent;
+  }
+  50% {
+    box-shadow:
+      6px 6px 0 var(--color-ink),
+      0 0 0 12px color-mix(in srgb, var(--color-gold) 45%, transparent);
+  }
 }
 
 @keyframes pop {
