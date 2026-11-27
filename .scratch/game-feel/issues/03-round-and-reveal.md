@@ -1,6 +1,6 @@
 # 03 - A round: presence, input, reveal and heat
 
-Status: open
+Status: done
 Blocked by: 02
 
 ## What

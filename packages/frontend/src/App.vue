@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { RouterView } from 'vue-router'
+import { RouterView, useRoute } from 'vue-router'
 import { useGamesStore } from '@/stores/useGamesStore'
 
 const { state } = useGamesStore()
+// The game screen shows the refusal under its input instead
+const route = useRoute()
 </script>
 
 <template>
@@ -14,7 +16,7 @@ const { state } = useGamesStore()
     Connexion perdue, reconnexion…
   </p>
   <div
-    v-if="state.serverError"
+    v-if="state.serverError && route.name !== 'game'"
     role="alert"
     class="flex items-center justify-center gap-4 border-b-4 border-black bg-red p-2 font-bold"
   >

@@ -34,20 +34,31 @@ describe('Game page', () => {
     unmountApp(app)
   })
 
-  it('shows the game, its players and an empty round list', async () => {
+  it('shows the game, its players and the first round waiting to be played', async () => {
     fakeGameServer.games = [startedGame]
 
     app = await renderApp('/game/g1')
 
     await vi.waitFor(() => expect(app.wrapper.text()).toContain('Duo'))
-    const text = app.wrapper.text()
-    expect(text).toContain('Alice (moi)')
-    expect(text).toContain('Bob')
-    expect(text).toContain('2 / 2')
-    expect(text).toContain('En attente du premier round')
+    const header = app.wrapper.find('header')
+    expect(header.find('[title="Alice"]').exists()).toBe(true)
+    expect(header.find('[title="Bob"]').exists()).toBe(true)
+    expect(header.text()).toContain('Round 1')
+    expect(app.wrapper.find('[role="status"]').text()).toBe('Bob réfléchit…')
   })
 
-  it('shows the bot of a Solo game as a bot, and its level', async () => {
+  it('waits for a partner and offers the invitation link', async () => {
+    fakeGameServer.games = [buildGame({ gameId: 'g1', players: [alice] })]
+
+    app = await renderApp('/game/g1')
+
+    await vi.waitFor(() => expect(app.wrapper.text()).toContain("En attente d'un partenaire"))
+    const link = app.wrapper.find('input[aria-label="Lien d\'invitation"]')
+    expect((link.element as HTMLInputElement).value).toContain('/game/g1')
+    expect(app.wrapper.find('#word').attributes('disabled')).toBeDefined()
+  })
+
+  it('shows the bot of a Solo game with a robot avatar', async () => {
     const bot = { userId: 'bot-1', userName: 'Bot (difficile)', isBot: true }
     fakeGameServer.games = [
       buildGame({
@@ -60,12 +71,23 @@ describe('Game page', () => {
     app = await renderApp('/game/g1')
 
     await vi.waitFor(() => expect(app.wrapper.text()).toContain('Bot (difficile)'))
-    const text = app.wrapper.text()
-    expect(text).toContain('bot')
-    expect(text).toContain('niveau du bot')
-    expect(text).toContain('difficile')
+    expect(app.wrapper.find('header [title="Bot (difficile)"] svg').exists()).toBe(true)
     // Already seated at creation: the page does not join again
     expect(fakeGameServer.receivedEvents('JOIN_GAME')).toHaveLength(0)
+  })
+
+  it("shows the server's refusal under the input, until the player types", async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    fakeGameServer.games = [startedGame]
+    app = await renderApp('/game/g1')
+    const { wrapper } = app
+    await vi.waitFor(() => expect(wrapper.find('form').exists()).toBe(true))
+
+    fakeGameServer.send('ERROR', 'Temps écoulé')
+
+    await vi.waitFor(() => expect(wrapper.find('form [role="alert"]').text()).toBe('Temps écoulé'))
+    await wrapper.find('form input').setValue('m')
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
   })
 
   it('joins the game when the player is not in it yet', async () => {
@@ -122,7 +144,8 @@ describe('Game page', () => {
         },
       ],
     })
-    await vi.waitFor(() => expect(wrapper.text()).not.toContain('En attente du premier round'))
+    await vi.waitFor(() => expect(wrapper.text()).toContain('Bob a joué ✓ À toi !'))
+    expect(wrapper.text()).toContain('a joué ✓')
     expect(wrapper.text()).not.toContain('pear')
 
     // Both played: the round is complete and every bet is revealed.

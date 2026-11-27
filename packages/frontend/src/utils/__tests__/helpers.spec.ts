@@ -1,6 +1,6 @@
 import type { ResponseMessage, Round } from '@word-guesser/shared'
 import { describe, expect, it } from 'vitest'
-import { computeGameStatusIcon, formatDuration, formatTime, sortRoundMessages } from '../helpers'
+import { computeGameStatusIcon, formatDuration, sortRoundMessages } from '../helpers'
 
 const message = (userId: string, messageId: string): ResponseMessage => ({
   event: 'PLAY_ROUND',
@@ -8,12 +8,6 @@ const message = (userId: string, messageId: string): ResponseMessage => ({
   messageId,
   content: 'word',
   date: 0,
-})
-
-describe('formatTime', () => {
-  it('formats a timestamp as local HH:mm', () => {
-    expect(formatTime(new Date(2026, 0, 1, 9, 5).getTime())).toBe('09:05')
-  })
 })
 
 describe('formatDuration', () => {

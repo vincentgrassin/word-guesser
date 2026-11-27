@@ -1,6 +1,6 @@
 # 02 - Visual identity, header and path
 
-Status: open
+Status: done
 Blocked by: 01
 
 ## What
@@ -28,3 +28,13 @@ Lay out the new game screen and the new visual identity, without the round anima
 
 - The game is fully playable on the new layout, desktop and phone width.
 - Tests for the three functions above pass.
+
+## Comments
+
+### 2026-11-27 - Implemented with ticket 03
+
+- Tickets 02 and 03 touch the same components (rows, cards, input): implemented and committed together.
+- New components in `src/components/game/`: `GameHeader`, `PlayerAvatar`, `GamePath` (threads in an SVG layer, redrawn on every animation frame), `PathRow`, `WordCard`, `WordComposer`. Logic in `src/game/heat.ts` and `src/game/path.ts`.
+- Removed: `GameSettingsArea`, `GameSettingItem`, `ActionsArea`, `PlayersArea`, `RoundsArea`, `RoundItem`, `BetItem`, `BetFormArea`, and `formatTime` (no longer shown).
+- The game over modal moved into `GameView` until ticket 04 replaces it.
+- The global server error banner is hidden on the game route: the refusal shows under the input there.
