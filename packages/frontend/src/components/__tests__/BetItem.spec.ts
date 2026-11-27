@@ -7,7 +7,7 @@ const renderBet = (score: MessageScore, isRevealed = true) =>
   mount(BetItem, { props: { bet: 'mer', isRevealed, score, position: 'left' } })
 
 const unknownMark = (wrapper: ReturnType<typeof renderBet>) =>
-  wrapper.find('[aria-label="Unknown word: no proximity score"]')
+  wrapper.find('[aria-label="Mot inconnu : pas de score de proximité"]')
 
 describe('BetItem', () => {
   it('shows the level of a scored word', () => {

@@ -1,6 +1,6 @@
 # 01 - Every displayed text in French
 
-Status: open
+Status: done
 
 ## What
 
@@ -30,3 +30,11 @@ Update the tests that assert on these texts (frontend and backend specs).
 
 - No English text left on any screen, in the modals or in the server's error messages.
 - Frontend and backend tests pass.
+
+## Comments
+
+### 2026-11-27 - Implemented
+
+- Connection refusals (`socket.close` reasons) stay in English: the player never sees them, only the logs do.
+- The bot's name is French too (`Bot (difficile)`): `botLevelLabels` in `shared` is used by the backend for the name and by the frontend for the level.
+- Game types shown through `gameTypeLabels` in `utils/helpers.ts` (`Classique`, `Solo`).

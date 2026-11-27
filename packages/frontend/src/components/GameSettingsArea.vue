@@ -7,7 +7,8 @@ import ActionsArea from '@/components/ActionsArea.vue'
 import { computed } from 'vue'
 import BaseLink from '@/components/ui/BaseLink.vue'
 import BaseText from '@/components/ui/BaseText.vue'
-import { formatDuration, computeGameStatusIcon } from '@/utils/helpers'
+import { formatDuration, computeGameStatusIcon, gameTypeLabels } from '@/utils/helpers'
+import { botLevelLabels } from '@word-guesser/shared'
 import GameSettingItem from '@/components/GameSettingItem.vue'
 
 const { gameId, class: classProp } = defineProps<{ gameId: string; class?: string }>()
@@ -27,16 +28,16 @@ const { gameTimer } = useGameTimer(game)
   >
     <BaseModal
       :isOpen="game.settings.status === 'loss' || game.settings.status === 'win'"
-      title="That's it"
+      title="C'est fini"
     >
       <div class="flex flex-col items-center py-4">
         <BaseIcon :name="computeGameStatusIcon(game.settings.status)" height="64px" width="64px" />
         <p class="text-2xl font-bold text-text">
-          You {{ game.settings.status === 'win' ? 'win' : 'lose' }}
+          {{ game.settings.status === 'win' ? 'Tu as gagné' : 'Tu as perdu' }}
         </p>
         <!-- Leaving does not delete the game: the server removes finished games after a while -->
         <div class="my-4">
-          <BaseLink to="/">Go home</BaseLink>
+          <BaseLink to="/">Retour à l'accueil</BaseLink>
         </div>
       </div>
     </BaseModal>
@@ -46,7 +47,7 @@ const { gameTimer } = useGameTimer(game)
     </div>
     <div class="grid w-full grid-cols-2 justify-between gap-1 md:grid-cols-1 md:py-4">
       <GameSettingItem
-        label="players"
+        label="joueurs"
         :value="`${game.players.length} / ${game.settings.maxPlayers}`"
         icon="player"
         :variant="game.players.length === game.settings.maxPlayers ? 'primary' : 'secondary'"
@@ -55,15 +56,15 @@ const { gameTimer } = useGameTimer(game)
       <GameSettingItem
         :value="formatDuration(gameTimer)"
         icon="timer"
-        label="timer"
+        label="chrono"
         :variant="gameTimer < 30 * 1000 ? 'secondary' : 'primary'"
       />
-      <GameSettingItem :value="game.settings.type" icon="acid" label="mode" />
+      <GameSettingItem :value="gameTypeLabels[game.settings.type]" icon="acid" label="mode" />
       <GameSettingItem
         v-if="game.settings.botLevel"
-        :value="game.settings.botLevel"
+        :value="botLevelLabels[game.settings.botLevel]"
         icon="cog"
-        label="bot level"
+        label="niveau du bot"
       />
     </div>
   </div>

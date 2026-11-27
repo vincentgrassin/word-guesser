@@ -65,8 +65,8 @@ describe('Home page', () => {
 
     fakeGameServer.dropConnections()
 
-    await vi.waitFor(() => expect(app.wrapper.text()).toContain('Connection lost'))
-    await vi.waitFor(() => expect(app.wrapper.text()).not.toContain('Connection lost'), {
+    await vi.waitFor(() => expect(app.wrapper.text()).toContain('Connexion perdue'))
+    await vi.waitFor(() => expect(app.wrapper.text()).not.toContain('Connexion perdue'), {
       timeout: 3000,
     })
   })
@@ -76,7 +76,7 @@ describe('Home page', () => {
     app = await renderApp('/')
     const { wrapper } = app
 
-    const createButton = wrapper.findAll('button').find((b) => b.text() === 'Create game')!
+    const createButton = wrapper.findAll('button').find((b) => b.text() === 'Créer une partie')!
     await createButton.trigger('click')
     const form = wrapper.find('[role="dialog"] form')
     const [nameInput, playersInput, durationInput] = form.findAll('input')
@@ -105,13 +105,13 @@ describe('Home page', () => {
     app = await renderApp('/')
     const { wrapper } = app
 
-    const createButton = wrapper.findAll('button').find((b) => b.text() === 'Create game')!
+    const createButton = wrapper.findAll('button').find((b) => b.text() === 'Créer une partie')!
     await createButton.trigger('click')
     const form = wrapper.find('[role="dialog"] form')
     await form.find('input[value="solo"]').setValue(true)
 
-    expect(form.text()).not.toContain('Number of players')
-    expect(form.text()).toContain('Bot level')
+    expect(form.text()).not.toContain('Nombre de joueurs')
+    expect(form.text()).toContain('Niveau du bot')
     await form.find('input[value="hard"]').setValue(true)
     await form.find('input').setValue('Me')
     await form.trigger('submit')
@@ -131,10 +131,10 @@ describe('Home page', () => {
     app = await renderApp('/')
     const { wrapper } = app
 
-    fakeGameServer.send('ERROR', 'Solo mode is unavailable')
+    fakeGameServer.send('ERROR', 'Le mode Solo est indisponible')
 
     await vi.waitFor(() =>
-      expect(wrapper.find('[role="alert"]').text()).toContain('Solo mode is unavailable'),
+      expect(wrapper.find('[role="alert"]').text()).toContain('Le mode Solo est indisponible'),
     )
     await wrapper.find('[role="alert"] button').trigger('click')
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)

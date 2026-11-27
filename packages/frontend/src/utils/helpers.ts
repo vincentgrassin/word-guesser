@@ -1,5 +1,10 @@
 import type { IconName } from '@/components/ui/BaseIcon.vue'
-import type { GameStatus, ResponseMessage, Round } from '@word-guesser/shared'
+import type { GameStatus, GameType, ResponseMessage, Round } from '@word-guesser/shared'
+
+export const gameTypeLabels: Record<GameType, string> = {
+  basic: 'Classique',
+  solo: 'Solo',
+}
 
 // 32 random hex characters. getRandomValues also works on plain HTTP pages,
 // unlike crypto.randomUUID, and the server may be reached without HTTPS.

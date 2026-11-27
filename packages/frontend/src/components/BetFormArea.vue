@@ -28,16 +28,16 @@ const handleSubmit = () => {
     <div class="flex w-full flex-col gap-1">
       <BaseInputText
         variant="text"
-        label="My bet"
+        label="Mon mot"
         v-model="bet"
-        placeholder="Type here"
+        placeholder="Un seul mot…"
         class="w-full"
         :aria-invalid="isRefused"
       />
       <p v-if="isRefused" role="alert" class="font-bold text-red">
-        One word only (hyphens and apostrophes are fine)
+        Un seul mot : pas d'espace. Les tirets et apostrophes passent.
       </p>
     </div>
-    <BaseButton type="submit" class="w-fit" :disabled="isRefused">Submit </BaseButton>
+    <BaseButton type="submit" class="w-fit" :disabled="isRefused">Valider</BaseButton>
   </form>
 </template>

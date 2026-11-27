@@ -2,7 +2,7 @@
 import type { Game } from '@word-guesser/shared'
 import { RouterLink } from 'vue-router'
 import BaseIcon from '@/components/ui/BaseIcon.vue'
-import { computeGameStatusIcon, formatDuration } from '@/utils/helpers'
+import { computeGameStatusIcon, formatDuration, gameTypeLabels } from '@/utils/helpers'
 import BaseText from './ui/BaseText.vue'
 
 const { game } = defineProps<{
@@ -43,7 +43,7 @@ const { game } = defineProps<{
         </li>
         <li class="flex flex-row items-center gap-1">
           <BaseIcon name="acid" height="16px" width="16px" />
-          <p class="text-sm font-bold text-text">{{ game.settings.type }}</p>
+          <p class="text-sm font-bold text-text">{{ gameTypeLabels[game.settings.type] }}</p>
         </li>
       </ul>
     </div>

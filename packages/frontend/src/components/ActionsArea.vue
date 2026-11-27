@@ -10,14 +10,14 @@ const { quitGame, deleteGame, state } = useGamesStore()
 <template>
   <div class="ml-auto flex gap-4 py-4 md:ml-0 md:justify-evenly">
     <div @:click="() => quitGame(game.gameId)" class="flex">
-      <BaseLink :to="`/`"> Quit </BaseLink>
+      <BaseLink :to="`/`"> Quitter </BaseLink>
     </div>
     <div
       v-if="game.settings.createdBy === state.user.userId"
       @:click="() => deleteGame(game.gameId)"
       class="flex"
     >
-      <BaseLink :to="`/`"> Delete </BaseLink>
+      <BaseLink :to="`/`"> Supprimer </BaseLink>
     </div>
   </div>
 </template>

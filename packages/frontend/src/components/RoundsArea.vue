@@ -16,7 +16,7 @@ const { rounds } = defineProps<{
       </li>
     </ul>
     <div v-else class="flex justify-center">
-      <BaseText as="p" content="Waiting for first round" />
+      <BaseText as="p" content="En attente du premier round" />
     </div>
   </div>
 </template>

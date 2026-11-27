@@ -36,23 +36,23 @@ const submitForm = () => {
 
 <template>
   <form @submit.prevent="submitForm" class="flex flex-col gap-4 md:gap-8">
-    <BaseInputText variant="text" label="Name" v-model="gameSettings.name" />
+    <BaseInputText variant="text" label="Nom" v-model="gameSettings.name" />
     <BaseInputText
       v-if="!isSolo"
       variant="number"
-      label="Number of players"
+      label="Nombre de joueurs"
       v-model="gameSettings.maxPlayers"
     />
-    <BaseInputText variant="number" label="Duration" v-model="gameSettings.duration" />
-    <BaseRadioGroup label="Type">
-      <BaseRadioItem label="Basic" value="basic" v-model="gameSettings.type" />
-      <BaseRadioItem label="Solo (with a bot)" value="solo" v-model="gameSettings.type" />
+    <BaseInputText variant="number" label="Durée (minutes)" v-model="gameSettings.duration" />
+    <BaseRadioGroup label="Mode">
+      <BaseRadioItem label="Classique" value="basic" v-model="gameSettings.type" />
+      <BaseRadioItem label="Solo (contre un bot)" value="solo" v-model="gameSettings.type" />
     </BaseRadioGroup>
-    <BaseRadioGroup v-if="isSolo" label="Bot level">
-      <BaseRadioItem label="Easy" value="easy" v-model="gameSettings.botLevel" />
+    <BaseRadioGroup v-if="isSolo" label="Niveau du bot">
+      <BaseRadioItem label="Facile" value="easy" v-model="gameSettings.botLevel" />
       <BaseRadioItem label="Normal" value="normal" v-model="gameSettings.botLevel" />
-      <BaseRadioItem label="Hard" value="hard" v-model="gameSettings.botLevel" />
+      <BaseRadioItem label="Difficile" value="hard" v-model="gameSettings.botLevel" />
     </BaseRadioGroup>
-    <BaseButton type="submit">Submit</BaseButton>
+    <BaseButton type="submit">Créer</BaseButton>
   </form>
 </template>

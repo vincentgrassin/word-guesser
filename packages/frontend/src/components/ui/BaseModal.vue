@@ -88,7 +88,7 @@ onBeforeUnmount(() => {
           v-if="!!close"
           class="absolute right-4 top-4"
           variant="secondary"
-          aria-label="Close modal"
+          aria-label="Fermer"
           @click="close"
           >&times;
         </BaseButton>

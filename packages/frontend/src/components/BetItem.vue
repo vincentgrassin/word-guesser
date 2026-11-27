@@ -63,8 +63,8 @@ const positionClass = computed(() => {
     </p>
     <span
       v-if="isRevealed && score === null"
-      title="Unknown word: no proximity score"
-      aria-label="Unknown word: no proximity score"
+      title="Mot inconnu : pas de score de proximité"
+      aria-label="Mot inconnu : pas de score de proximité"
       class="font-mono text-xl font-bold"
       >?</span
     >

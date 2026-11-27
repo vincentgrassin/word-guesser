@@ -366,14 +366,15 @@ export function buildServer({
           const game = findGame(gameId, games)
           switch (event) {
             case 'CREATE_GAME': {
-              if (games.length >= options.maxGames) return refuse('Too many games, try again later')
+              if (games.length >= options.maxGames)
+                return refuse('Trop de parties en cours, réessaie plus tard')
               if (openGamesCreatedFrom(address) >= options.maxOpenGamesPerAddress) {
-                return refuse('Too many open games created from your address')
+                return refuse('Trop de parties ouvertes depuis ton adresse')
               }
               const newGame = buildInitialGame(generateUID(), userId, content)
               if (newGame.settings.type === 'solo') {
                 // The bot needs the word vectors to think
-                if (!isSemanticOn()) return refuse('Solo mode is unavailable')
+                if (!isSemanticOn()) return refuse('Le mode Solo est indisponible')
                 // Seated at once, the creator then the bot: the game starts
                 addPlayerToGame(newGame, findPlayerById(userId, players))
                 newGame.players.push(buildBot(newGame.settings.botLevel ?? 'normal'))
@@ -388,8 +389,8 @@ export function buildServer({
               break
             }
             case 'JOIN_GAME': {
-              if (!game) return refuse('Unknown game')
-              if (!canSeeGame(userId, game)) return refuse('This game is private')
+              if (!game) return refuse('Partie introuvable')
+              if (!canSeeGame(userId, game)) return refuse('Cette partie est privée')
               touch(game)
               addPlayerToGame(game, findPlayerById(userId, players))
               updateGameStatus(game)
@@ -397,19 +398,20 @@ export function buildServer({
               break
             }
             case 'PLAY_ROUND': {
-              if (!game) return refuse('Unknown game')
-              if (!canPlayRound(game)) return refuse('The game is not being played')
+              if (!game) return refuse('Partie introuvable')
+              if (!canPlayRound(game)) return refuse("La partie n'est pas en cours")
               // The clock may not have ended the game yet: it only checks every second
-              if (isOutOfTime(game, Date.now())) return refuse('Time is up')
+              if (isOutOfTime(game, Date.now())) return refuse('Temps écoulé')
               const word = readText(content, LIMITS.wordLength)
-              if (!word) return refuse('Empty word')
-              if (!isSingleWord(word)) return refuse('One word only')
+              if (!word) return refuse('Mot vide')
+              if (!isSingleWord(word))
+                return refuse("Un seul mot : pas d'espace. Les tirets et apostrophes passent.")
 
               await playWord(game, userId, word, message.date)
               break
             }
             case 'QUIT_GAME': {
-              if (!game) return refuse('Unknown game')
+              if (!game) return refuse('Partie introuvable')
               // Without its player, a Solo game would only hold its bot
               if (game.settings.type === 'solo' && game.settings.createdBy === userId) {
                 broadcast(audienceOf(game), 'DELETE_GAME', deleteGame(game.gameId))
@@ -421,15 +423,16 @@ export function buildServer({
               break
             }
             case 'DELETE_GAME': {
-              if (!game) return refuse('Unknown game')
-              if (!canDeleteGame(userId, game)) return refuse('Not allowed to delete this game')
+              if (!game) return refuse('Partie introuvable')
+              if (!canDeleteGame(userId, game))
+                return refuse('Tu ne peux pas supprimer cette partie')
               broadcast(audienceOf(game), event, deleteGame(game.gameId))
               break
             }
             case 'UPDATE_PLAYER': {
               const player = findPlayerById(userId, players)
               if (!player || !updatePlayer(content, player))
-                return refuse('Invalid player settings')
+                return refuse('Réglages du joueur invalides')
               games.forEach((game) => {
                 const playerIndex = game.players.findIndex((p) => p.userId === player.userId)
                 if (playerIndex !== -1) {
@@ -449,11 +452,11 @@ export function buildServer({
               socket.close(POLICY_VIOLATION, 'Too many messages')
               return
             }
-            return refuse('Too many messages, slow down')
+            return refuse('Trop de messages, ralentis un peu')
           }
 
           const message = parseMessage(m)
-          if (!message) return refuse('Malformed message')
+          if (!message) return refuse('Message mal formé')
           // A failure while handling one message must never take the server down.
           try {
             await handleMessage(message)

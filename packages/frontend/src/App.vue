@@ -11,7 +11,7 @@ const { state } = useGamesStore()
     role="status"
     class="border-b-4 border-black bg-secondary p-2 text-center font-bold"
   >
-    Connection lost, reconnecting…
+    Connexion perdue, reconnexion…
   </p>
   <div
     v-if="state.serverError"
@@ -19,7 +19,7 @@ const { state } = useGamesStore()
     class="flex items-center justify-center gap-4 border-b-4 border-black bg-red p-2 font-bold"
   >
     <p>{{ state.serverError }}</p>
-    <button type="button" class="underline" @click="state.serverError = null">Dismiss</button>
+    <button type="button" class="underline" @click="state.serverError = null">Fermer</button>
   </div>
   <RouterView />
 </template>

@@ -16,7 +16,7 @@ const otherPlayers = computed(() => sortPlayers(state.user.userId, game.players)
 <template>
   <div class="flex justify-evenly gap-2 py-4">
     <div class="flex w-1/2 items-center justify-center">
-      <BaseText as="p" :content="`${me?.userName} (me)`" />
+      <BaseText as="p" :content="`${me?.userName} (moi)`" />
     </div>
     <div class="flex w-1/2 flex-col items-center justify-center gap-2">
       <div v-for="(player, index) in otherPlayers" :key="index" class="flex items-center gap-2">
