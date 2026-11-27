@@ -1,6 +1,6 @@
 # 05 - Timer and sound
 
-Status: open
+Status: done
 Blocked by: 04
 
 ## What
@@ -28,3 +28,11 @@ Time pressure and sound. See the spec, sections Timer and Sound, and the mockup 
 - The last 10 s feel stressful in a real game, and sounds play at each step.
 - Muting works and survives a reload.
 - Tests for `timerStage` pass.
+
+## Comments
+
+### 2026-11-27 - Implemented
+
+- `src/game/timer.ts` (`timerStage`, thresholds in `TIMER_THRESHOLDS_MS`), `src/game/sound.ts` (Web Audio, mute switch shared app-wide, stored under `wg-sound`), `TimerBar` component. The ghost number, the vignette and the sounds are wired in `GameView`.
+- The stress effects only run once the server has started the clock (`startedAt`, after round 1).
+- Sounds were not heard during development (no audio in the test browser): check them by playing.

@@ -1,15 +1,18 @@
 <script setup lang="ts">
 import { findGame, isPlayerInGame } from '@word-guesser/shared'
-import { computed, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import ConfettiBurst from '@/components/game/ConfettiBurst.vue'
 import EndScreen from '@/components/game/EndScreen.vue'
 import GameHeader from '@/components/game/GameHeader.vue'
 import GamePath from '@/components/game/GamePath.vue'
+import TimerBar from '@/components/game/TimerBar.vue'
 import WordComposer from '@/components/game/WordComposer.vue'
 import { endSummary } from '@/game/end'
 import { heatColor, heatOf, type HeatLevel } from '@/game/heat'
 import { pathRows, teamOf } from '@/game/path'
+import { soundEnabled, sounds, toggleSound, unlockAudio } from '@/game/sound'
+import { timerStage } from '@/game/timer'
 import { useGameTimer } from '@/hooks/useGameTimer'
 import { useUserConnect } from '@/hooks/useUserConnect'
 import router from '@/router'
@@ -84,8 +87,71 @@ const tint = computed(() => {
 })
 
 const submitWord = (word: string) => {
-  if (game.value) playRound(game.value.gameId, word)
+  if (!game.value) return
+  playRound(game.value.gameId, word)
+  sounds.pop()
 }
+
+// ---- Timer ----
+// The server starts the clock once round 1 is complete
+const isClockRunning = computed(
+  () => game.value?.settings.status === 'started' && !!game.value.settings.startedAt,
+)
+const stage = computed(() => (isClockRunning.value ? timerStage(gameTimer.value) : 'calm'))
+// Rounded like the header's clock (formatDuration), so both show the same number
+const secondsLeft = computed(() => Math.floor(gameTimer.value / 1000))
+const isFinalCountdown = computed(() => stage.value === 'danger' || stage.value === 'hurry')
+
+let halfBeatTimer: ReturnType<typeof setTimeout> | undefined
+watch(secondsLeft, (seconds, previous) => {
+  if (!isFinalCountdown.value || seconds >= previous || seconds <= 0) return
+  sounds.clock(stage.value === 'hurry')
+  sounds.heartbeat()
+  // Under 5 s the heart beats twice as fast
+  if (stage.value === 'hurry') halfBeatTimer = setTimeout(sounds.heartbeat, 500)
+})
+
+// ---- Sounds of a round ----
+const REVEAL_SOUND_DELAY = 430
+let revealSoundTimer: ReturnType<typeof setTimeout> | undefined
+watch(
+  () => rows.value[rows.value.length - 1]?.partner?.played,
+  (played, wasPlayed) => {
+    if (played && wasPlayed === false && currentRow.value) sounds.tick()
+  },
+)
+watch(
+  () => [game.value?.gameId, rows.value.filter((row) => row.isComplete).length] as const,
+  ([gameId, revealed], [previousGameId, previous]) => {
+    // Rounds already revealed when the game arrives make no sound
+    if (gameId !== previousGameId || revealed <= previous) return
+    const row = rows.value.filter((r) => r.isComplete)[revealed - 1]
+    sounds.flip()
+    if (row.isFusion) return // the fusion plays its own sound (onFused)
+    clearTimeout(revealSoundTimer)
+    revealSoundTimer = setTimeout(() => {
+      if (typeof row.score === 'number') sounds.heat(row.score)
+      else if (row.score === null) sounds.unknown()
+    }, REVEAL_SOUND_DELAY)
+  },
+)
+watch(
+  () => state.serverError,
+  (reason) => {
+    if (reason) sounds.buzz()
+  },
+)
+
+onMounted(() => {
+  window.addEventListener('pointerdown', unlockAudio)
+  window.addEventListener('keydown', unlockAudio)
+})
+onUnmounted(() => {
+  window.removeEventListener('pointerdown', unlockAudio)
+  window.removeEventListener('keydown', unlockAudio)
+  clearTimeout(halfBeatTimer)
+  clearTimeout(revealSoundTimer)
+})
 
 // ---- End of the game ----
 // Ended while on screen: a win lets the fusion play first, a loss shows the end soon.
@@ -105,8 +171,12 @@ watch(
       isEndVisible.value = false
       return
     }
-    if (previous !== 'started') isEndVisible.value = true
-    else showEndIn(status === 'win' ? END_DELAY.fusionFallback : END_DELAY.loss)
+    if (previous !== 'started') {
+      isEndVisible.value = true
+      return
+    }
+    showEndIn(status === 'win' ? END_DELAY.fusionFallback : END_DELAY.loss)
+    if (status === 'loss') sounds.loss()
   },
   { immediate: true },
 )
@@ -117,6 +187,7 @@ const impact = ref(false)
 let impactTimer: ReturnType<typeof setTimeout> | undefined
 const onFused = (card: HTMLElement) => {
   isFused.value = true
+  sounds.fusion()
   impact.value = true
   clearTimeout(impactTimer)
   impactTimer = setTimeout(() => (impact.value = false), 560)
@@ -141,9 +212,39 @@ onUnmounted(() => {
     v-if="!!game"
     ref="screen"
     :class="['game-screen relative flex h-dvh flex-col overflow-hidden', { impact }]"
+    :data-stage="stage"
     :style="tint"
   >
-    <GameHeader :game="game" :round-number="rows.length" :time-left="gameTimer" />
+    <TimerBar :time-left="gameTimer" :duration="game.settings.duration" :stage="stage" />
+    <GameHeader :game="game" :round-number="rows.length" :time-left="gameTimer">
+      <template #actions>
+        <button
+          type="button"
+          class="grid h-9 w-9 shrink-0 place-items-center border-[3px] border-ink bg-white text-ink shadow-[2px_2px_0_var(--color-ink)] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
+          :aria-label="soundEnabled ? 'Couper le son' : 'Activer le son'"
+          :aria-pressed="!soundEnabled"
+          @click="toggleSound"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            class="h-5 w-5"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" />
+            <path v-if="soundEnabled" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" />
+            <path v-else d="M17 9l5 6M22 9l-5 6" />
+          </svg>
+        </button>
+      </template>
+    </GameHeader>
+    <div v-if="isFinalCountdown && !isOver" :key="secondsLeft" class="ghost" aria-hidden="true">
+      {{ secondsLeft }}
+    </div>
     <GamePath
       :rows="rows"
       :waiting-for-partner="isWaitingForPartner"
@@ -156,6 +257,7 @@ onUnmounted(() => {
       :status="composerStatus"
       :server-error="state.serverError"
       @submit="submitWord"
+      @refused="sounds.buzz"
       @clear-error="state.serverError = null"
     />
     <EndScreen v-if="isEndVisible && summary" :summary="summary" :partner-name="partnerName" />
@@ -173,6 +275,58 @@ onUnmounted(() => {
   background-size: 15px 15px;
   transition: background-color 0.9s ease;
 }
+/* The last 10 seconds: a big number hitting behind the path, a pulsing red vignette */
+.ghost {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: min(56vw, 16rem);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in srgb, var(--color-heat-extreme) 34%, transparent);
+  animation: ghost-hit 0.9s cubic-bezier(0.2, 1.3, 0.4, 1);
+}
+.game-screen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  pointer-events: none;
+}
+.game-screen[data-stage='danger']::after {
+  animation: vignette 1s ease-out infinite;
+}
+.game-screen[data-stage='hurry']::after {
+  animation: vignette 0.5s ease-out infinite;
+}
+@keyframes ghost-hit {
+  from {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@keyframes vignette {
+  0% {
+    box-shadow: inset 0 0 80px 20px color-mix(in srgb, var(--color-heat-extreme) 80%, transparent);
+  }
+  60%,
+  100% {
+    box-shadow: inset 0 0 30px 0 color-mix(in srgb, var(--color-heat-extreme) 25%, transparent);
+  }
+}
+
 /* Fusion impact: a white flash and a small shake of the whole screen */
 .game-screen::before {
   content: '';

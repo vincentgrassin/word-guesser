@@ -9,7 +9,7 @@ const { disabled, status, serverError } = defineProps<{
   status: { text: string; kind: 'info' | 'go' }
   serverError: string | null
 }>()
-const emit = defineEmits<{ submit: [word: string]; clearError: [] }>()
+const emit = defineEmits<{ submit: [word: string]; refused: []; clearError: [] }>()
 
 const word = ref('')
 const input = ref<HTMLInputElement>()
@@ -32,6 +32,7 @@ const handleSubmit = () => {
   if (disabled || !value) return
   if (isRefused.value) {
     shake()
+    emit('refused')
     return
   }
   emit('submit', value)
@@ -87,7 +88,7 @@ watch(
       />
       <button
         type="submit"
-        :disabled="disabled || isRefused"
+        :disabled="disabled"
         class="border-[3px] border-ink bg-primary px-4 font-display font-extrabold text-ink shadow-[4px_4px_0_var(--color-ink)] transition-transform active:translate-x-[3px] active:translate-y-[3px] active:shadow-none disabled:opacity-60"
       >
         Valider

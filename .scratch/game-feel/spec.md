@@ -1,6 +1,6 @@
 # Game feel: a game screen that reacts
 
-Status: open
+Status: done
 
 ## Goal
 
