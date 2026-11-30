@@ -1,6 +1,6 @@
 # 03 - Game lists and empty state
 
-Status: open
+Status: done
 
 ## What
 

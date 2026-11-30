@@ -17,11 +17,11 @@ describe('Home page', () => {
     unmountApp(app)
   })
 
-  it('connects as the remembered user and lists the games', async () => {
+  it('connects as the remembered user and offers the games waiting for players', async () => {
     logInAs('alice', 'Alice')
     fakeGameServer.games = [
       buildGame({
-        settings: { name: 'Duo' },
+        settings: { name: 'Duo', createdBy: 'bob' },
         players: [{ userId: 'bob', userName: 'Bob' }],
       }),
     ]
@@ -31,11 +31,48 @@ describe('Home page', () => {
     expect(fakeGameServer.connections).toEqual([
       { userId: 'alice', userName: 'Alice', token: tokenOf('alice') },
     ])
-    await vi.waitFor(() => expect(app.wrapper.text()).toContain('Duo'))
+    await vi.waitFor(() => expect(app.wrapper.find('#open-games').text()).toContain('Duo'))
+    const openGames = app.wrapper.find('#open-games')
+    expect(openGames.text()).toContain('1 partie ouverte')
+    expect(openGames.text()).toContain('Créée par Bob')
+    expect(openGames.text()).toContain('1 / 2 joueurs')
+    expect(openGames.text()).toContain('2 min de jeu')
+    expect(openGames.find('a[href="/game/g1"]').text()).toBe('Rejoindre')
+  })
+
+  it('lists my running games apart, and hides the finished ones', async () => {
+    logInAs('alice', 'Alice')
+    const alice = { userId: 'alice', userName: 'Alice' }
+    fakeGameServer.games = [
+      buildGame({
+        gameId: 'mine',
+        settings: { name: 'Contre le bot', type: 'solo', botLevel: 'easy', status: 'started' },
+        players: [alice, { userId: 'bot', userName: 'Bot (facile)', isBot: true }],
+      }),
+      buildGame({
+        gameId: 'over',
+        settings: { name: 'Finie', status: 'win', createdBy: 'bob' },
+        players: [alice],
+      }),
+    ]
+
+    app = await renderApp('/')
+
+    await vi.waitFor(() => expect(app.wrapper.text()).toContain('Tes parties en cours'))
     const text = app.wrapper.text()
-    expect(text).toContain('1/2')
-    expect(text).toContain('Bob')
-    expect(text).toContain('02:00')
+    expect(text).toContain('Contre le bot · facile')
+    expect(app.wrapper.find('a[href="/game/mine"]').text()).toBe('Reprendre')
+    expect(text).not.toContain('Finie')
+    expect(text).toContain("Aucune partie ouverte pour l'instant")
+  })
+
+  it('hides my games section when I have none', async () => {
+    logInAs('alice', 'Alice')
+
+    app = await renderApp('/')
+
+    expect(app.wrapper.text()).not.toContain('Tes parties en cours')
+    expect(app.wrapper.text()).toContain("Aucune partie ouverte pour l'instant")
   })
 
   it('credits the sources of the word proximity scores', async () => {

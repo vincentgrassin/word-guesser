@@ -1,10 +1,4 @@
-import type { IconName } from '@/components/ui/BaseIcon.vue'
-import type { GameStatus, GameType, ResponseMessage, Round } from '@word-guesser/shared'
-
-export const gameTypeLabels: Record<GameType, string> = {
-  basic: 'Classique',
-  solo: 'Solo',
-}
+import type { ResponseMessage, Round } from '@word-guesser/shared'
 
 // The server cuts longer texts (LIMITS in packages/backend/src/helpers.ts)
 export const GAME_NAME_MAX_LENGTH = 40
@@ -26,19 +20,6 @@ export const formatDuration = (ms: number): string => {
   const seconds = Math.floor((ms % 60000) / 1000) // Get remaining seconds
 
   return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
-}
-
-export const computeGameStatusIcon = (status: GameStatus): IconName => {
-  switch (status) {
-    case 'win':
-      return 'diamond'
-    case 'loss':
-      return 'skull'
-    case 'started':
-      return 'cog'
-    case 'opened':
-      return 'door'
-  }
 }
 
 // A message's best score against the other words of its round:

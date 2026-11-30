@@ -1,18 +1,22 @@
 <script setup lang="ts">
-import { watch } from 'vue'
+import { computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import GameItem from '@/components/GameItem.vue'
 import BotCard from '@/components/lobby/BotCard.vue'
 import HowItWorks from '@/components/lobby/HowItWorks.vue'
 import LobbyHeader from '@/components/lobby/LobbyHeader.vue'
 import MultiplayerCard from '@/components/lobby/MultiplayerCard.vue'
+import MyGames from '@/components/lobby/MyGames.vue'
+import OpenGames from '@/components/lobby/OpenGames.vue'
 import SettingsArea from '@/components/SettingsArea.vue'
+import { splitLobbyGames } from '@/game/lobby'
 import { useUserConnect } from '@/hooks/useUserConnect'
 import { useGamesStore } from '@/stores/useGamesStore'
 
 const { state } = useGamesStore()
 const router = useRouter()
 useUserConnect()
+
+const lobbyGames = computed(() => splitLobbyGames(state.games, state.user.userId))
 
 // The server confirmed the game this player asked for: open it
 watch(
@@ -56,11 +60,8 @@ watch(
         </div>
       </section>
 
-      <ul class="order-4 grid flex-1 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <li v-for="(game, index) in state.games" :key="index" class="h-full min-h-[150px]">
-          <GameItem :game="game" />
-        </li>
-      </ul>
+      <MyGames v-if="lobbyGames.mine.length" :games="lobbyGames.mine" class="order-4" />
+      <OpenGames :games="lobbyGames.open" class="order-4" />
     </main>
 
     <!-- Required by the Creative Commons licences of the word vectors (see the README) -->
