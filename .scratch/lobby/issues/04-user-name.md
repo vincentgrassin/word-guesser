@@ -1,6 +1,6 @@
 # 04 - User name in the header and first visit
 
-Status: open
+Status: done
 
 ## What
 

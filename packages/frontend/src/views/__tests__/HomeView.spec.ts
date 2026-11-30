@@ -89,6 +89,49 @@ describe('Home page', () => {
     ])
   })
 
+  it('asks a new visitor for a pseudo before anything else', async () => {
+    app = await renderApp('/')
+    const { wrapper } = app
+    await vi.waitFor(() => expect(fakeGameServer.connections).toHaveLength(1))
+    const [{ userId }] = fakeGameServer.connections
+
+    const dialog = wrapper.find('[role="dialog"]')
+    expect(dialog.text()).toContain('Bienvenue !')
+    expect(dialog.find('button[aria-label="Fermer"]').exists()).toBe(false)
+    // The random id is never shown as a name
+    expect(wrapper.text()).not.toContain(userId)
+
+    await dialog.find('input').setValue('  Camille ')
+    await dialog.find('form').trigger('submit')
+
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('Tu joues en tant que Camille')
+    expect(localStorage.getItem('userName')).toBe('Camille')
+    await vi.waitFor(() => expect(fakeGameServer.receivedEvents('UPDATE_PLAYER')).toHaveLength(1))
+    const [message] = fakeGameServer.receivedEvents('UPDATE_PLAYER')
+    expect(JSON.parse(message.content!)).toEqual({ userName: 'Camille' })
+  })
+
+  it('lets a known player change their pseudo from the header', async () => {
+    logInAs('alice', 'Alice')
+    app = await renderApp('/')
+    const { wrapper } = app
+
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('Tu joues en tant que Alice')
+
+    await wrapper.find('button[aria-label="Modifier mon pseudo"]').trigger('click')
+    const dialog = wrapper.find('[role="dialog"]')
+    expect(dialog.text()).toContain('Modifier mon pseudo')
+    const input = dialog.find('input')
+    expect((input.element as HTMLInputElement).value).toBe('Alice')
+    await input.setValue('Alice B.')
+    await dialog.find('form').trigger('submit')
+
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('Tu joues en tant que Alice B.')
+  })
+
   it('gives a new visitor an id and a secret token, and remembers them', async () => {
     app = await renderApp('/')
 

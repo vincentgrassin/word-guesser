@@ -8,6 +8,15 @@ export const USER_NAME_MAX_LENGTH = 30
 export const defaultGameName = (userName: string): string =>
   `Partie de ${userName.trim()}`.slice(0, GAME_NAME_MAX_LENGTH)
 
+// The pseudo this player chose, if any. Blocked storage counts as a first visit.
+export function savedUserName(): string {
+  try {
+    return localStorage.getItem('userName')?.trim() ?? ''
+  } catch {
+    return ''
+  }
+}
+
 // 32 random hex characters. getRandomValues also works on plain HTTP pages,
 // unlike crypto.randomUUID, and the server may be reached without HTTPS.
 export function generateToken(): string {

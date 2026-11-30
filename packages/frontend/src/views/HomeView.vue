@@ -7,7 +7,7 @@ import LobbyHeader from '@/components/lobby/LobbyHeader.vue'
 import MultiplayerCard from '@/components/lobby/MultiplayerCard.vue'
 import MyGames from '@/components/lobby/MyGames.vue'
 import OpenGames from '@/components/lobby/OpenGames.vue'
-import SettingsArea from '@/components/SettingsArea.vue'
+import PlayerIdentity from '@/components/lobby/PlayerIdentity.vue'
 import { splitLobbyGames } from '@/game/lobby'
 import { useUserConnect } from '@/hooks/useUserConnect'
 import { useGamesStore } from '@/stores/useGamesStore'
@@ -34,7 +34,7 @@ watch(
     class="mx-auto flex max-w-[1120px] flex-col gap-8 px-4 pb-12 pt-5 text-ink md:gap-12 md:px-6 md:pt-8"
   >
     <LobbyHeader>
-      <SettingsArea />
+      <PlayerIdentity />
     </LobbyHeader>
 
     <!-- order-*: on a phone, the steps move below the game lists -->

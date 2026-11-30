@@ -1,6 +1,6 @@
 # Lobby: a home page that explains the game and gets you playing
 
-Status: open
+Status: done
 
 ## Goal
 
