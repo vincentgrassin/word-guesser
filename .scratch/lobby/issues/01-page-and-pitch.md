@@ -1,6 +1,6 @@
 # 01 - Page layout, header and pitch
 
-Status: open
+Status: done
 
 ## What
 

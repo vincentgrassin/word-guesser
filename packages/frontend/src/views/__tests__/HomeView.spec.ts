@@ -28,7 +28,6 @@ describe('Home page', () => {
     ])
     await vi.waitFor(() => expect(app.wrapper.text()).toContain('Duo'))
     const text = app.wrapper.text()
-    expect(text).toContain('Alice')
     expect(text).toContain('1/2')
     expect(text).toContain('Bob')
     expect(text).toContain('02:00')

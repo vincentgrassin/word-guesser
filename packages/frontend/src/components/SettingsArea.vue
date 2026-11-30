@@ -10,7 +10,7 @@ const { isOn: isUserModalOpen, setIsOff: closeUserModal, setIsOn: openUserModal 
 </script>
 
 <template>
-  <div class="flex justify-end gap-4 py-8">
+  <div class="flex flex-wrap justify-end gap-4">
     <BaseModal :isOpen="isGameModalOpen" :close="closeGameModal" title="Créer une partie">
       <GameCreationForm :onSubmit="closeGameModal" />
     </BaseModal>

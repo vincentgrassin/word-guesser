@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import GameItem from '@/components/GameItem.vue'
+import HowItWorks from '@/components/lobby/HowItWorks.vue'
+import LobbyHeader from '@/components/lobby/LobbyHeader.vue'
 import SettingsArea from '@/components/SettingsArea.vue'
-import WelcomeArea from '@/components/WelcomeArea.vue'
 import { useUserConnect } from '@/hooks/useUserConnect'
 import { useGamesStore } from '@/stores/useGamesStore'
 const { state } = useGamesStore()
@@ -9,31 +10,54 @@ useUserConnect()
 </script>
 
 <template>
-  <main class="p-4 md:p-8">
-    <div class="flex flex-col justify-between md:flex-row">
-      <WelcomeArea />
+  <div
+    class="mx-auto flex max-w-[1120px] flex-col gap-8 px-4 pb-12 pt-5 text-ink md:gap-12 md:px-6 md:pt-8"
+  >
+    <LobbyHeader>
       <SettingsArea />
-    </div>
-    <ul class="mt-4 grid flex-1 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      <li v-for="(game, index) in state.games" :key="index" class="h-full min-h-[150px]">
-        <GameItem :game="game" />
-      </li>
-    </ul>
+    </LobbyHeader>
+
+    <!-- order-*: on a phone, the steps move below the game lists -->
+    <main class="flex flex-col gap-8 md:gap-12">
+      <section class="order-1 flex flex-col gap-3 md:gap-5">
+        <h1
+          class="max-w-3xl text-4xl font-extrabold leading-[1.05] tracking-tight text-ink md:text-6xl"
+        >
+          Trouvez le même mot, sans vous parler.
+        </h1>
+        <p class="max-w-xl text-base md:text-lg">
+          Chacun écrit un mot en secret. Round après round, rapprochez-vous du mot de l'autre. Vous
+          gagnez quand vous écrivez le même.
+        </p>
+      </section>
+      <HowItWorks class="order-5 md:order-2 md:-mt-6" />
+
+      <ul class="order-3 grid flex-1 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <li v-for="(game, index) in state.games" :key="index" class="h-full min-h-[150px]">
+          <GameItem :game="game" />
+        </li>
+      </ul>
+    </main>
+
     <!-- Required by the Creative Commons licences of the word vectors (see the README) -->
-    <footer class="mt-8 text-sm">
+    <footer class="border-t-2 border-ink pt-4 text-[13px] text-muted">
       Proximité des mots :
       <a
-        class="underline"
+        class="underline hover:text-ink"
         href="https://fasttext.cc/docs/en/crawl-vectors.html"
         target="_blank"
         rel="noopener"
         >fastText</a
       >
       (Facebook AI Research, CC BY-SA 3.0) et
-      <a class="underline" href="http://www.lexique.org" target="_blank" rel="noopener"
+      <a
+        class="underline hover:text-ink"
+        href="http://www.lexique.org"
+        target="_blank"
+        rel="noopener"
         >Lexique 3.83</a
       >
       (Boris New, Christophe Pallier, CC BY-SA 4.0).
     </footer>
-  </main>
+  </div>
 </template>
