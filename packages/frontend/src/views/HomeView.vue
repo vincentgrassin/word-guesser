@@ -21,7 +21,7 @@ useUserConnect()
     </ul>
     <!-- Required by the Creative Commons licences of the word vectors (see the README) -->
     <footer class="mt-8 text-sm">
-      Word proximity:
+      Proximité des mots :
       <a
         class="underline"
         href="https://fasttext.cc/docs/en/crawl-vectors.html"
@@ -29,7 +29,7 @@ useUserConnect()
         rel="noopener"
         >fastText</a
       >
-      (Facebook AI Research, CC BY-SA 3.0) and
+      (Facebook AI Research, CC BY-SA 3.0) et
       <a class="underline" href="http://www.lexique.org" target="_blank" rel="noopener"
         >Lexique 3.83</a
       >

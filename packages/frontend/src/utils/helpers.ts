@@ -1,18 +1,16 @@
 import type { IconName } from '@/components/ui/BaseIcon.vue'
-import type { GameStatus, ResponseMessage, Round } from '@word-guesser/shared'
+import type { GameStatus, GameType, ResponseMessage, Round } from '@word-guesser/shared'
+
+export const gameTypeLabels: Record<GameType, string> = {
+  basic: 'Classique',
+  solo: 'Solo',
+}
 
 // 32 random hex characters. getRandomValues also works on plain HTTP pages,
 // unlike crypto.randomUUID, and the server may be reached without HTTPS.
 export function generateToken(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(16))
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
-}
-
-export function formatTime(timestamp: number) {
-  const date = new Date(timestamp)
-  const hours = date.getHours().toString().padStart(2, '0')
-  const minutes = date.getMinutes().toString().padStart(2, '0')
-  return `${hours}:${minutes}`
 }
 
 export const formatDuration = (ms: number): string => {

@@ -75,6 +75,12 @@ export type Round = {
 // easy always takes the nearest one, so it converges fast with the player.
 export type BotLevel = 'easy' | 'normal' | 'hard'
 export const botLevels = new Set<BotLevel>(['easy', 'normal', 'hard'])
+// Shown to the players, in the bot name and on the game screen
+export const botLevelLabels: Record<BotLevel, string> = {
+  easy: 'facile',
+  normal: 'normal',
+  hard: 'difficile',
+}
 
 export type GameProperties = {
   type: GameType
