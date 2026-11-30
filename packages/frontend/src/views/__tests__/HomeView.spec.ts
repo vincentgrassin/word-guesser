@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { buildGame, fakeGameServer } from '@/__tests__/fakeGameServer'
 import { logInAs, renderApp, tokenOf, unmountApp } from '@/__tests__/renderApp'
+import router from '@/router'
+import type { VueWrapper } from '@vue/test-utils'
+
+const buttonNamed = (wrapper: VueWrapper, name: string) =>
+  wrapper.findAll('button').find((button) => button.text() === name)!
 
 describe('Home page', () => {
   let app: Awaited<ReturnType<typeof renderApp>>
@@ -70,58 +75,80 @@ describe('Home page', () => {
     })
   })
 
-  it('creates a game from the creation form', async () => {
+  it('starts a game against the bot in one click, then opens it', async () => {
     logInAs('alice', 'Alice')
     app = await renderApp('/')
     const { wrapper } = app
 
-    const createButton = wrapper.findAll('button').find((b) => b.text() === 'Créer une partie')!
-    await createButton.trigger('click')
+    await wrapper.find('input[name="bot-level"][value="hard"]').setValue(true)
+    await buttonNamed(wrapper, 'Lancer la partie →').trigger('click')
+
+    await vi.waitFor(() => expect(fakeGameServer.receivedEvents('CREATE_GAME')).toHaveLength(1))
+    const [message] = fakeGameServer.receivedEvents('CREATE_GAME')
+    expect(JSON.parse(message.content!)).toEqual({
+      type: 'solo',
+      botLevel: 'hard',
+      name: 'Partie de Alice',
+      maxPlayers: 2,
+      duration: 2 * 60_000,
+    })
+
+    fakeGameServer.send(
+      'CREATE_GAME',
+      buildGame({
+        gameId: 'solo-1',
+        settings: { type: 'solo', botLevel: 'hard', status: 'started', createdBy: 'alice' },
+        players: [
+          { userId: 'alice', userName: 'Alice' },
+          { userId: 'bot', userName: 'Bot (difficile)', isBot: true },
+        ],
+      }),
+    )
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/game/solo-1'))
+  })
+
+  it('creates a game for several players from the form, then opens it', async () => {
+    logInAs('alice', 'Alice')
+    app = await renderApp('/')
+    const { wrapper } = app
+
+    await buttonNamed(wrapper, 'Créer une partie').trigger('click')
     const form = wrapper.find('[role="dialog"] form')
-    const [nameInput, playersInput, durationInput] = form.findAll('input')
-    await nameInput.setValue('Trio')
-    await playersInput.setValue('3')
-    await durationInput.setValue('5')
+    expect((form.find('input[type="text"]').element as HTMLInputElement).value).toBe(
+      'Partie de Alice',
+    )
+    await form.find('input[name="max-players"][value="4"]').setValue(true)
+    await form.find('input[name="duration"][value="5"]').setValue(true)
     await form.trigger('submit')
 
     await vi.waitFor(() => expect(fakeGameServer.receivedEvents('CREATE_GAME')).toHaveLength(1))
     const [message] = fakeGameServer.receivedEvents('CREATE_GAME')
     expect(JSON.parse(message.content!)).toEqual({
       type: 'basic',
-      name: 'Trio',
-      maxPlayers: 3,
+      name: 'Partie de Alice',
+      maxPlayers: 4,
       duration: 5 * 60_000,
     })
     expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
 
-    // The server announces the new game to everyone: it shows up in the list.
-    fakeGameServer.send('CREATE_GAME', buildGame({ gameId: 'g2', settings: { name: 'Trio' } }))
-    await vi.waitFor(() => expect(wrapper.text()).toContain('Trio'))
+    fakeGameServer.send(
+      'CREATE_GAME',
+      buildGame({ gameId: 'g2', settings: { createdBy: 'alice' } }),
+    )
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/game/g2'))
   })
 
-  it('creates a Solo game with a bot level, without a number of players', async () => {
+  it('stays on the lobby when another player creates a game', async () => {
     logInAs('alice', 'Alice')
     app = await renderApp('/')
-    const { wrapper } = app
 
-    const createButton = wrapper.findAll('button').find((b) => b.text() === 'Créer une partie')!
-    await createButton.trigger('click')
-    const form = wrapper.find('[role="dialog"] form')
-    await form.find('input[value="solo"]').setValue(true)
+    fakeGameServer.send(
+      'CREATE_GAME',
+      buildGame({ gameId: 'g3', settings: { name: 'Chez Bob', createdBy: 'bob' } }),
+    )
 
-    expect(form.text()).not.toContain('Nombre de joueurs')
-    expect(form.text()).toContain('Niveau du bot')
-    await form.find('input[value="hard"]').setValue(true)
-    await form.find('input').setValue('Me')
-    await form.trigger('submit')
-
-    await vi.waitFor(() => expect(fakeGameServer.receivedEvents('CREATE_GAME')).toHaveLength(1))
-    const [message] = fakeGameServer.receivedEvents('CREATE_GAME')
-    expect(JSON.parse(message.content!)).toMatchObject({
-      type: 'solo',
-      name: 'Me',
-      botLevel: 'hard',
-    })
+    await vi.waitFor(() => expect(app.wrapper.text()).toContain('Chez Bob'))
+    expect(router.currentRoute.value.path).toBe('/')
   })
 
   it('shows why the server refused a message, until dismissed', async () => {

@@ -1,12 +1,28 @@
 <script setup lang="ts">
+import { watch } from 'vue'
+import { useRouter } from 'vue-router'
 import GameItem from '@/components/GameItem.vue'
+import BotCard from '@/components/lobby/BotCard.vue'
 import HowItWorks from '@/components/lobby/HowItWorks.vue'
 import LobbyHeader from '@/components/lobby/LobbyHeader.vue'
+import MultiplayerCard from '@/components/lobby/MultiplayerCard.vue'
 import SettingsArea from '@/components/SettingsArea.vue'
 import { useUserConnect } from '@/hooks/useUserConnect'
 import { useGamesStore } from '@/stores/useGamesStore'
+
 const { state } = useGamesStore()
+const router = useRouter()
 useUserConnect()
+
+// The server confirmed the game this player asked for: open it
+watch(
+  () => state.createdGameId,
+  (gameId) => {
+    if (!gameId) return
+    state.createdGameId = null
+    router.push(`/game/${gameId}`)
+  },
+)
 </script>
 
 <template>
@@ -32,7 +48,15 @@ useUserConnect()
       </section>
       <HowItWorks class="order-5 md:order-2 md:-mt-6" />
 
-      <ul class="order-3 grid flex-1 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <section aria-labelledby="play-title" class="order-2 flex flex-col gap-4 md:order-3">
+        <h2 id="play-title" class="sr-only text-[28px] font-extrabold md:not-sr-only">Jouer</h2>
+        <div class="grid gap-5 md:grid-cols-2 md:gap-6">
+          <BotCard />
+          <MultiplayerCard />
+        </div>
+      </section>
+
+      <ul class="order-4 grid flex-1 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <li v-for="(game, index) in state.games" :key="index" class="h-full min-h-[150px]">
           <GameItem :game="game" />
         </li>

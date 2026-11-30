@@ -69,7 +69,10 @@ describe('useGamesStore', () => {
     fakeGameServer.send('CREATE_GAME', buildGame({ gameId: 'g1' }))
     await vi.waitFor(() => expect(store.state.games).toHaveLength(1))
 
-    fakeGameServer.send('JOIN_GAME', buildGame({ gameId: 'g1', players: [{ userId: 'bob', userName: 'Bob' }] }))
+    fakeGameServer.send(
+      'JOIN_GAME',
+      buildGame({ gameId: 'g1', players: [{ userId: 'bob', userName: 'Bob' }] }),
+    )
     await vi.waitFor(() => expect(store.state.games[0].players).toHaveLength(1))
     expect(store.state.games).toHaveLength(1)
   })

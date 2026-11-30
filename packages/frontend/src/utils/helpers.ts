@@ -6,6 +6,14 @@ export const gameTypeLabels: Record<GameType, string> = {
   solo: 'Solo',
 }
 
+// The server cuts longer texts (LIMITS in packages/backend/src/helpers.ts)
+export const GAME_NAME_MAX_LENGTH = 40
+export const USER_NAME_MAX_LENGTH = 30
+
+// The server names a game without a name after its id: give it a readable one instead
+export const defaultGameName = (userName: string): string =>
+  `Partie de ${userName.trim()}`.slice(0, GAME_NAME_MAX_LENGTH)
+
 // 32 random hex characters. getRandomValues also works on plain HTTP pages,
 // unlike crypto.randomUUID, and the server may be reached without HTTPS.
 export function generateToken(): string {

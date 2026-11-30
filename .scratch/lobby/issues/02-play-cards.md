@@ -1,6 +1,6 @@
 # 02 - Play cards and create game modal
 
-Status: open
+Status: done
 
 ## What
 
