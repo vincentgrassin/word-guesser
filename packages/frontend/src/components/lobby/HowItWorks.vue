@@ -9,7 +9,9 @@ const steps = [
 <template>
   <section aria-labelledby="how-title" class="flex flex-col gap-3">
     <!-- On desktop the steps follow the pitch, which already introduces them -->
-    <h2 id="how-title" class="text-2xl font-extrabold text-ink md:sr-only">Comment ça marche</h2>
+    <h2 id="how-title" class="text-2xl font-extrabold leading-tight text-ink md:sr-only">
+      Comment ça marche
+    </h2>
     <ol class="grid gap-2 md:grid-cols-3 md:gap-3">
       <li
         v-for="(step, index) in steps"
@@ -22,9 +24,9 @@ const steps = [
         >
           {{ index + 1 }}
         </span>
-        <span class="text-sm text-ink md:flex md:flex-col">
+        <span class="flex flex-col text-sm leading-snug text-ink">
           <strong class="font-bold md:text-[15px]">{{ step.title }}</strong>
-          <span class="text-muted"> {{ step.detail }}</span>
+          <span class="text-muted">{{ step.detail }}</span>
         </span>
       </li>
     </ol>

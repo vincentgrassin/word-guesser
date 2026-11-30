@@ -9,7 +9,7 @@ const { games } = defineProps<{ games: Game[] }>()
 <template>
   <section id="open-games" aria-labelledby="open-title" class="flex scroll-mt-6 flex-col gap-4">
     <div class="flex flex-wrap items-baseline justify-between gap-2">
-      <h2 id="open-title" class="text-[22px] font-extrabold md:text-[28px]">
+      <h2 id="open-title" class="text-[22px] font-extrabold leading-tight md:text-[28px]">
         Parties qui attendent des joueurs
       </h2>
       <span v-if="games.length" class="text-sm text-muted">

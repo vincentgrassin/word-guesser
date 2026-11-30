@@ -16,7 +16,9 @@ onUnmounted(() => clearInterval(ticker))
 
 <template>
   <section aria-labelledby="mine-title" class="flex flex-col gap-4">
-    <h2 id="mine-title" class="text-[22px] font-extrabold md:text-[28px]">Tes parties en cours</h2>
+    <h2 id="mine-title" class="text-[22px] font-extrabold leading-tight md:text-[28px]">
+      Tes parties en cours
+    </h2>
     <ul class="flex flex-col gap-3">
       <li
         v-for="game in games"
