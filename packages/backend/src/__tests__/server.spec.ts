@@ -17,6 +17,8 @@ type Client = {
   ws: WebSocket
   send: (event: SocketEvent, fields?: { gameId?: string; content?: string }) => void
   next: <T = unknown>(event: SocketEvent) => Promise<T>
+  // The messages of this event received and not yet taken with next
+  received: (event: SocketEvent) => SocketPayload[]
   close: () => Promise<void>
   // Resolves with the close code when the server closes the connection
   closedByServer: Promise<number>
@@ -53,6 +55,7 @@ async function connect(
     ws,
     closedByServer,
     send: (event, fields = {}) => ws.send(JSON.stringify({ event, date: Date.now(), ...fields })),
+    received: (event) => inbox.filter((m) => m.event === event),
     async next<T>(event: SocketEvent) {
       for (;;) {
         const index = inbox.findIndex((m) => m.event === event)
@@ -69,8 +72,18 @@ async function connect(
 }
 
 const MINUTE = 60_000
-const twoPlayerGame = JSON.stringify({ type: 'basic', maxPlayers: 2, duration: 2 * MINUTE, name: 'Duo' })
-const longGame = JSON.stringify({ type: 'basic', maxPlayers: 2, duration: 30 * MINUTE, name: 'Long' })
+const twoPlayerGame = JSON.stringify({
+  type: 'basic',
+  maxPlayers: 2,
+  duration: 2 * MINUTE,
+  name: 'Duo',
+})
+const longGame = JSON.stringify({
+  type: 'basic',
+  maxPlayers: 2,
+  duration: 30 * MINUTE,
+  name: 'Long',
+})
 
 describe('game server (WebSocket)', () => {
   let server: FastifyInstance
@@ -276,6 +289,176 @@ describe('game server (WebSocket)', () => {
     return carol.next<Game[]>('LIST_GAMES')
   }
 
+  describe('Solo mode', () => {
+    const soloGame = JSON.stringify({
+      type: 'solo',
+      botLevel: 'hard',
+      duration: 30 * MINUTE,
+      name: 'Me',
+    })
+
+    it('starts a Solo game at once, with its creator and a bot', async () => {
+      alice.send('CREATE_GAME', { content: soloGame })
+
+      const game = await alice.next<Game>('CREATE_GAME')
+      expect(game.settings.status).toBe('started')
+      expect(game.players).toEqual([
+        { userId: 'alice', userName: 'alice-name' },
+        { userId: expect.stringMatching(/^bot-/), userName: 'Bot (difficile)', isBot: true },
+      ])
+    })
+
+    it('refuses a Solo game when semantics are off', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      loadSemantic(join(vectors.dir, 'missing.bin'))
+
+      alice.send('CREATE_GAME', { content: soloGame })
+
+      expect(await alice.next('ERROR')).toBe('Le mode Solo est indisponible')
+    })
+
+    it('counts a Solo game in progress in the per-address limit', async () => {
+      await restartServer({ maxOpenGamesPerAddress: 1 })
+      alice.send('CREATE_GAME', { content: soloGame })
+      await alice.next('CREATE_GAME')
+
+      alice.send('CREATE_GAME', { content: soloGame })
+
+      expect(await alice.next('ERROR')).toMatch(/trop de parties ouvertes/i)
+    })
+
+    // The bot plays at once, and always takes the first of its choices.
+    const instantBot = { botDelay: () => 0, botRandom: () => 0 }
+    const waitForBots = () => new Promise((resolve) => setTimeout(resolve, 30))
+
+    // A Solo game is only sent to its creator: look at it from another tab of hers.
+    async function gamesSeenByCreator(): Promise<Game[]> {
+      const otherTab = await connect(server, 'alice')
+      return otherTab.next<Game[]>('LIST_GAMES')
+    }
+
+    async function startSolo(options: Parameters<typeof buildServer>[0] = instantBot) {
+      await restartServer(options)
+      alice.send('CREATE_GAME', { content: soloGame })
+      return alice.next<Game>('CREATE_GAME')
+    }
+
+    it('plays the first round on its own, its word hidden until the player answers', async () => {
+      await startSolo()
+
+      const game = await alice.next<Game>('PLAY_ROUND')
+
+      const [botMove] = game.rounds[0].messages
+      expect(botMove.userId).toMatch(/^bot-/)
+      expect(botMove.content).toBeUndefined()
+    })
+
+    it('completes the round with both words once the player answers, then plays the next one', async () => {
+      const { gameId } = await startSolo()
+      await alice.next('PLAY_ROUND')
+
+      alice.send('PLAY_ROUND', { gameId, content: 'chaise' })
+      const completed = await alice.next<Game>('PLAY_ROUND')
+      const nextRound = await alice.next<Game>('PLAY_ROUND')
+
+      const [round] = completed.rounds
+      expect(round.isComplete).toBe(true)
+      // The bot's first word: the most frequent word it may play (mer), as botRandom is 0
+      expect(round.messages.map((m) => m.content)).toEqual(['mer', 'chaise'])
+      expect(round.messagesSimilarity).toHaveLength(1)
+      expect(nextRound.rounds[1].messages.map((m) => m.userId)).toEqual([
+        expect.stringMatching(/^bot-/),
+      ])
+    })
+
+    it('wins when the player and the bot say the same word', async () => {
+      const { gameId } = await startSolo()
+      await alice.next('PLAY_ROUND')
+
+      alice.send('PLAY_ROUND', { gameId, content: 'mer' })
+
+      expect((await alice.next<Game>('PLAY_ROUND')).settings.status).toBe('win')
+      await waitForBots()
+      const [game] = await gamesSeenByCreator()
+      expect(game.rounds).toHaveLength(1)
+    })
+
+    it('does not play once time is up', async () => {
+      const { gameId } = await startSolo({ ...instantBot, botDelay: () => 20 })
+      await alice.next('PLAY_ROUND')
+      alice.send('PLAY_ROUND', { gameId, content: 'chaise' })
+      await alice.next('PLAY_ROUND')
+
+      // The clock started with the first complete round
+      vi.setSystemTime(Date.now() + 31 * MINUTE)
+      await waitForBots()
+
+      const [game] = await gamesSeenByCreator()
+      expect(game.rounds).toHaveLength(1)
+    })
+
+    it('plays the move it had not played yet after a restart', async () => {
+      const dir = mkdtempSync(join(tmpdir(), 'word-guesser-'))
+      const stateFile = join(dir, 'state.json')
+      // A bot too slow to play before the restart
+      await startSolo({ stateFile, botDelay: () => 60 * MINUTE })
+
+      await restartServer({ stateFile, ...instantBot })
+      await waitForBots()
+
+      const [game] = await gamesSeenByCreator()
+      expect(game.rounds[0].messages.map((m) => m.userId)).toEqual([expect.stringMatching(/^bot-/)])
+      rmSync(dir, { recursive: true, force: true })
+    })
+
+    it('is not sent to the other players, when created or played', async () => {
+      const { gameId } = await startSolo()
+      await alice.next('PLAY_ROUND')
+      alice.send('PLAY_ROUND', { gameId, content: 'chaise' })
+      await alice.next('PLAY_ROUND')
+      // A basic game created afterwards is the first game Bob is sent
+      alice.send('CREATE_GAME', { content: twoPlayerGame })
+
+      expect((await bob.next<Game>('CREATE_GAME')).settings.type).toBe('basic')
+      expect(bob.received('PLAY_ROUND')).toHaveLength(0)
+      expect(await gamesSeenByNewcomer()).toEqual([
+        expect.objectContaining({ settings: expect.objectContaining({ type: 'basic' }) }),
+      ])
+    })
+
+    it("refuses another player's JOIN_GAME", async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const { gameId } = await startSolo()
+
+      bob.send('JOIN_GAME', { gameId })
+
+      expect(await bob.next('ERROR')).toBe('Cette partie est privée')
+    })
+
+    it('is deleted when its player quits it', async () => {
+      const { gameId } = await startSolo()
+
+      alice.send('QUIT_GAME', { gameId })
+
+      expect(await alice.next('DELETE_GAME')).toBe(gameId)
+      expect(await gamesSeenByCreator()).toEqual([])
+    })
+
+    it('keeps the bot after a restart', async () => {
+      const dir = mkdtempSync(join(tmpdir(), 'word-guesser-'))
+      const stateFile = join(dir, 'state.json')
+      await restartServer({ stateFile })
+      alice.send('CREATE_GAME', { content: soloGame })
+      await alice.next('CREATE_GAME')
+
+      await restartServer({ stateFile })
+
+      const [solo] = (await gamesSeenByCreator()).filter((g) => g.settings.type === 'solo')
+      expect(solo.players[1]).toMatchObject({ userName: 'Bot (difficile)', isBot: true })
+      rmSync(dir, { recursive: true, force: true })
+    })
+  })
+
   describe('one word per answer', () => {
     beforeEach(() => {
       vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -286,7 +469,9 @@ describe('game server (WebSocket)', () => {
 
       alice.send('PLAY_ROUND', { gameId, content: 'deux mots' })
 
-      expect(await alice.next('ERROR')).toBe('One word only')
+      expect(await alice.next('ERROR')).toBe(
+        "Un seul mot : pas d'espace. Les tirets et apostrophes passent.",
+      )
     })
 
     it.each(['arc-en-ciel', "aujourd'hui", '  mer  '])('accepts %j', async (word) => {
@@ -418,7 +603,9 @@ describe('game server (WebSocket)', () => {
     it('does not let a player take the id of someone else', async () => {
       await startGame()
 
-      alice.send('UPDATE_PLAYER', { content: JSON.stringify({ userId: 'bob', userName: 'Alicia' }) })
+      alice.send('UPDATE_PLAYER', {
+        content: JSON.stringify({ userId: 'bob', userName: 'Alicia' }),
+      })
       const game = await bob.next<Game>('UPDATE_PLAYER')
 
       expect(game.players).toEqual([
@@ -525,7 +712,7 @@ describe('game server (WebSocket)', () => {
       alice.send('CREATE_GAME', { content: twoPlayerGame })
       alice.send('CREATE_GAME', { content: twoPlayerGame })
 
-      expect(await alice.next('ERROR')).toMatch(/too many messages/i)
+      expect(await alice.next('ERROR')).toMatch(/trop de messages/i)
       expect(await gamesSeenByNewcomer()).toHaveLength(2)
     })
 
@@ -559,7 +746,7 @@ describe('game server (WebSocket)', () => {
       // Changing user id does not help: the limit is per address
       bob.send('CREATE_GAME', { content: twoPlayerGame })
 
-      expect(await bob.next('ERROR')).toMatch(/too many open games/i)
+      expect(await bob.next('ERROR')).toMatch(/trop de parties ouvertes/i)
     })
 
     it('counts only the games still open', async () => {

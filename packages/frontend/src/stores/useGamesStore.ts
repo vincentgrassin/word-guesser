@@ -17,6 +17,10 @@ type GamesState = {
   user: User
   // True from an unexpected disconnection until the connection is back
   connectionLost: boolean
+  // The last message the server refused, shown until the player dismisses it
+  serverError: string | null
+  // The game this browser just created, once the server confirms it: the lobby opens it
+  createdGameId: string | null
 }
 
 type ConnectionTarget = { userId: string; userName: string; token: string }
@@ -40,7 +44,12 @@ export const useGamesStore = defineStore('games', () => {
       userName: '',
     },
     connectionLost: false,
+    serverError: null,
+    createdGameId: null,
   })
+
+  // True from CREATE_GAME sent until the server answers it
+  let isAwaitingCreatedGame = false
 
   let target: ConnectionTarget | null = null
   let reconnectDelay = RECONNECT_DELAY.initial
@@ -53,7 +62,16 @@ export const useGamesStore = defineStore('games', () => {
         state.games = payload as Game[]
         break
       }
-      case 'CREATE_GAME':
+      case 'CREATE_GAME': {
+        const game = payload as Game
+        syncGame(game, state.games)
+        // Every client hears of every new game: only take the one this browser asked for
+        if (isAwaitingCreatedGame && game.settings.createdBy === state.user.userId) {
+          isAwaitingCreatedGame = false
+          state.createdGameId = game.gameId
+        }
+        break
+      }
       case 'JOIN_GAME':
       case 'PLAY_ROUND':
       case 'CLOSE_CONNECTION':
@@ -75,6 +93,8 @@ export const useGamesStore = defineStore('games', () => {
       }
       case 'ERROR': {
         console.warn(`[WARN]: The server refused a message: ${payload}`)
+        state.serverError = String(payload)
+        isAwaitingCreatedGame = false
         break
       }
     }
@@ -86,7 +106,9 @@ export const useGamesStore = defineStore('games', () => {
     if (!target) return
     const { userId, userName, token } = target
     const query = `userName=${encodeURIComponent(userName)}&token=${encodeURIComponent(token)}`
-    const socket = new WebSocket(`${webSocketBaseUrl()}/connect/${encodeURIComponent(userId)}?${query}`)
+    const socket = new WebSocket(
+      `${webSocketBaseUrl()}/connect/${encodeURIComponent(userId)}?${query}`,
+    )
     state.socket = socket
 
     socket.onopen = () => {
@@ -151,6 +173,7 @@ export const useGamesStore = defineStore('games', () => {
   }
 
   const createGame = (gameProperties: GameProperties) => {
+    isAwaitingCreatedGame = true
     message({ event: 'CREATE_GAME', content: JSON.stringify(gameProperties) })
   }
 

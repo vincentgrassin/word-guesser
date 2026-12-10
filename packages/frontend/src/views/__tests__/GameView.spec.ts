@@ -17,6 +17,13 @@ const playMessage = (userId: string, content: string) => ({
   date: new Date(2026, 0, 1, 9, 5).getTime(),
 })
 
+const sameWordRound = {
+  roundId: 1,
+  isComplete: true,
+  messagesSimilarity: [{ sourceId: 'm-alice', targetId: 'm-bob', score: 1 }],
+  messages: [playMessage('alice', 'plage'), playMessage('bob', 'plage')],
+}
+
 describe('Game page', () => {
   let app: Awaited<ReturnType<typeof renderApp>>
   let startedGame: Game
@@ -34,17 +41,60 @@ describe('Game page', () => {
     unmountApp(app)
   })
 
-  it('shows the game, its players and an empty round list', async () => {
+  it('shows the game, its players and the first round waiting to be played', async () => {
     fakeGameServer.games = [startedGame]
 
     app = await renderApp('/game/g1')
 
     await vi.waitFor(() => expect(app.wrapper.text()).toContain('Duo'))
-    const text = app.wrapper.text()
-    expect(text).toContain('Alice (me)')
-    expect(text).toContain('Bob')
-    expect(text).toContain('2 / 2')
-    expect(text).toContain('Waiting for first round')
+    const header = app.wrapper.find('header')
+    expect(header.find('[title="Alice"]').exists()).toBe(true)
+    expect(header.find('[title="Bob"]').exists()).toBe(true)
+    expect(header.text()).toContain('Round 1')
+    expect(app.wrapper.find('[role="status"]').text()).toBe('Bob réfléchit…')
+  })
+
+  it('waits for a partner and offers the invitation link', async () => {
+    fakeGameServer.games = [buildGame({ gameId: 'g1', players: [alice] })]
+
+    app = await renderApp('/game/g1')
+
+    await vi.waitFor(() => expect(app.wrapper.text()).toContain("En attente d'un partenaire"))
+    const link = app.wrapper.find('input[aria-label="Lien d\'invitation"]')
+    expect((link.element as HTMLInputElement).value).toContain('/game/g1')
+    expect(app.wrapper.find('#word').attributes('disabled')).toBeDefined()
+  })
+
+  it('shows the bot of a Solo game with a robot avatar', async () => {
+    const bot = { userId: 'bot-1', userName: 'Bot (difficile)', isBot: true }
+    fakeGameServer.games = [
+      buildGame({
+        gameId: 'g1',
+        players: [alice, bot],
+        settings: { name: 'Me', status: 'started', type: 'solo', botLevel: 'hard' },
+      }),
+    ]
+
+    app = await renderApp('/game/g1')
+
+    await vi.waitFor(() => expect(app.wrapper.text()).toContain('Bot (difficile)'))
+    expect(app.wrapper.find('header [title="Bot (difficile)"] svg').exists()).toBe(true)
+    // Already seated at creation: the page does not join again
+    expect(fakeGameServer.receivedEvents('JOIN_GAME')).toHaveLength(0)
+  })
+
+  it("shows the server's refusal under the input, until the player types", async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    fakeGameServer.games = [startedGame]
+    app = await renderApp('/game/g1')
+    const { wrapper } = app
+    await vi.waitFor(() => expect(wrapper.find('form').exists()).toBe(true))
+
+    fakeGameServer.send('ERROR', 'Temps écoulé')
+
+    await vi.waitFor(() => expect(wrapper.find('form [role="alert"]').text()).toBe('Temps écoulé'))
+    await wrapper.find('form input').setValue('m')
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
   })
 
   it('joins the game when the player is not in it yet', async () => {
@@ -65,7 +115,7 @@ describe('Game page', () => {
     await wrapper.find('form input').setValue('deux mots')
     await wrapper.find('form').trigger('submit')
 
-    expect(wrapper.find('[role="alert"]').text()).toContain('One word only')
+    expect(wrapper.find('[role="alert"]').text()).toContain('Un seul mot')
     expect(fakeGameServer.receivedEvents('PLAY_ROUND')).toHaveLength(0)
 
     await wrapper.find('form input').setValue('arc-en-ciel')
@@ -101,7 +151,8 @@ describe('Game page', () => {
         },
       ],
     })
-    await vi.waitFor(() => expect(wrapper.text()).not.toContain('Waiting for first round'))
+    await vi.waitFor(() => expect(wrapper.text()).toContain('Bob a joué ✓ À toi !'))
+    expect(wrapper.text()).toContain('a joué ✓')
     expect(wrapper.text()).not.toContain('pear')
 
     // Both played: the round is complete and every bet is revealed.
@@ -120,7 +171,7 @@ describe('Game page', () => {
     expect(wrapper.text()).toContain('apple')
   })
 
-  it('announces the victory and hides the bet form', async () => {
+  it('plays the fusion when both write the same word, then shows the end screen', async () => {
     fakeGameServer.games = [startedGame]
     app = await renderApp('/game/g1')
     await vi.waitFor(() => expect(app.wrapper.find('form').exists()).toBe(true))
@@ -128,20 +179,31 @@ describe('Game page', () => {
     fakeGameServer.send('PLAY_ROUND', {
       ...startedGame,
       settings: { ...startedGame.settings, status: 'win' },
+      rounds: [sameWordRound],
     })
 
-    await vi.waitFor(() => expect(app.wrapper.text()).toContain('You win'))
+    await vi.waitFor(() => expect(app.wrapper.find('[data-fused]').text()).toContain('plage'))
+    await vi.waitFor(() => expect(app.wrapper.text()).toContain('Même mot au round 1'), {
+      timeout: 4000,
+    })
+    expect(app.wrapper.find('[aria-label="3 étoiles sur 3"]').exists()).toBe(true)
     expect(app.wrapper.find('form').exists()).toBe(false)
   })
 
   it('goes home after the game without deleting it for the other players', async () => {
     fakeGameServer.games = [
-      buildGame({ gameId: 'g1', players: [alice, bob], settings: { name: 'Duo', status: 'win' } }),
+      buildGame({
+        gameId: 'g1',
+        players: [alice, bob],
+        rounds: [sameWordRound],
+        settings: { name: 'Duo', status: 'win' },
+      }),
     ]
     app = await renderApp('/game/g1')
-    await vi.waitFor(() => expect(app.wrapper.text()).toContain('You win'))
+    // Already won when the page loads: the end screen shows at once
+    await vi.waitFor(() => expect(app.wrapper.text()).toContain('Même mot au round 1'))
 
-    const goHome = app.wrapper.findAll('a').find((link) => link.text() === 'Go home')!
+    const goHome = app.wrapper.findAll('a').find((link) => link.text() === "Retour à l'accueil")!
     await goHome.trigger('click')
 
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/'))
@@ -176,7 +238,7 @@ describe('Game page', () => {
       ...almostOver,
       settings: { ...almostOver.settings, status: 'loss' },
     })
-    await vi.waitFor(() => expect(app.wrapper.text()).toContain('You lose'))
+    await vi.waitFor(() => expect(app.wrapper.text()).toContain('Pas cette fois'))
     // Checked last, so that a message sent at zero has had time to arrive
     expect(fakeGameServer.receivedEvents('END_GAME')).toEqual([])
   })
@@ -184,6 +246,6 @@ describe('Game page', () => {
   it('tells the player when the game does not exist', async () => {
     app = await renderApp('/game/unknown')
 
-    await vi.waitFor(() => expect(app.wrapper.text()).toContain('Oops this game does not exist'))
+    await vi.waitFor(() => expect(app.wrapper.text()).toContain("Oups, cette partie n'existe pas"))
   })
 })
