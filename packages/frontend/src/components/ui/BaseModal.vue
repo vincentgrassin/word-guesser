@@ -1,101 +1,116 @@
 <script setup lang="ts">
-import { ref, watch, nextTick, onBeforeUnmount } from 'vue'
-import BaseButton from '@/components/ui/BaseButton.vue'
-import BaseText from '@/components/ui/BaseText.vue'
+import { nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 
-const { isOpen, close } = defineProps<{
-  title?: string
+// Without `close`, the modal cannot be dismissed: no close button, Escape and a click outside do nothing.
+const { isOpen, close, title } = defineProps<{
+  title: string
   isOpen: boolean
   close?: () => void
 }>()
 
-const modal = ref<HTMLElement | null>(null)
-const firstFocusableElement = ref<HTMLElement | null>(null)
-const lastFocusableElement = ref<HTMLElement | null>(null)
+const titleId = useId()
+const panel = ref<HTMLElement | null>(null)
+// Focus goes back there when the modal closes
+let opener: HTMLElement | null = null
 
-// Trap focus inside the modal
-const trapFocus = (e: KeyboardEvent) => {
+const focusableElements = () =>
+  Array.from(
+    panel.value?.querySelectorAll<HTMLElement>(
+      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+    ) ?? [],
+  )
+
+const onKeydown = (e: KeyboardEvent) => {
   if (e.key === 'Escape' && close) {
     close()
+    return
   }
-
-  if (e.key === 'Tab') {
-    if (e.shiftKey) {
-      if (document.activeElement === firstFocusableElement.value) {
-        e.preventDefault()
-        lastFocusableElement.value?.focus()
-      }
-    } else {
-      if (document.activeElement === lastFocusableElement.value) {
-        e.preventDefault()
-        firstFocusableElement.value?.focus()
-      }
-    }
+  if (e.key !== 'Tab') return
+  const elements = focusableElements()
+  if (elements.length === 0) return
+  const first = elements[0]
+  const last = elements[elements.length - 1]
+  if (e.shiftKey && document.activeElement === first) {
+    e.preventDefault()
+    last.focus()
+  } else if (!e.shiftKey && document.activeElement === last) {
+    e.preventDefault()
+    first.focus()
   }
 }
 
-// Watch for modal open/close state
 watch(
   () => isOpen,
-  async (newValue) => {
-    if (newValue) {
+  async (open) => {
+    if (open) {
+      opener = document.activeElement as HTMLElement | null
+      document.addEventListener('keydown', onKeydown)
       await nextTick()
-      const focusableElements = modal.value?.querySelectorAll(
-        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
-      ) as NodeListOf<HTMLElement> | undefined
-
-      if (focusableElements?.length) {
-        firstFocusableElement.value = focusableElements[0]
-        lastFocusableElement.value = focusableElements[focusableElements.length - 1]
-        firstFocusableElement.value.focus()
-        document.addEventListener('keydown', trapFocus)
-      }
+      // The first field, else the first button
+      const elements = focusableElements()
+      ;(elements.find((el) => el.tagName === 'INPUT') ?? elements[0])?.focus()
     } else {
-      document.removeEventListener('keydown', trapFocus)
+      document.removeEventListener('keydown', onKeydown)
+      opener?.focus()
+      opener = null
     }
   },
+  { immediate: true },
 )
 
 onBeforeUnmount(() => {
-  document.removeEventListener('keydown', trapFocus)
+  document.removeEventListener('keydown', onKeydown)
 })
 </script>
 
 <template>
   <Transition
-    enter-active-class="duration-300 ease-out"
-    enter-from-class="transform opacity-0"
-    enter-to-class="opacity-100"
-    leave-active-class="duration-200 ease-in"
-    leave-from-class="opacity-100"
-    leave-to-class="transform opacity-0"
+    enter-active-class="duration-200 ease-out"
+    enter-from-class="opacity-0"
+    leave-active-class="duration-150 ease-in"
+    leave-to-class="opacity-0"
   >
     <div
       v-if="isOpen"
-      class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50"
-      @click.self="close"
-      aria-labelledby="modal-title"
-      role="dialog"
-      aria-hidden="false"
-      tabindex="-1"
-      ref="modal"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(24,24,24,0.55)] p-4"
+      @click.self="close?.()"
     >
       <div
-        v-if="isOpen"
-        class="relative max-h-[95vh] w-3/4 max-w-full overflow-y-auto rounded-lg border-[3px] border-black bg-background px-8 py-16 lg:w-1/2"
+        ref="panel"
+        role="dialog"
+        aria-modal="true"
+        :aria-labelledby="titleId"
+        class="flex max-h-[95vh] w-full max-w-lg flex-col gap-5 overflow-y-auto rounded-xl border-[3px] border-ink bg-white p-6 text-ink shadow-[8px_8px_0_var(--color-ink)] md:p-8"
       >
-        <BaseButton
-          v-if="!!close"
-          class="absolute right-4 top-4"
-          variant="secondary"
-          aria-label="Close modal"
-          @click="close"
-          >&times;
-        </BaseButton>
-        <BaseText v-if="!!title" as="h2" :content="title" size="xl" class="absolute left-4 top-4" />
-        <div class="pt-8">
-          <slot />
+        <div class="flex items-start justify-between gap-4">
+          <div class="flex flex-col gap-1">
+            <h2 :id="titleId" class="text-2xl font-extrabold leading-tight md:text-[28px]">
+              {{ title }}
+            </h2>
+            <slot name="description" />
+          </div>
+          <button
+            v-if="close"
+            type="button"
+            aria-label="Fermer"
+            class="grid h-11 w-11 shrink-0 place-items-center rounded-lg border-2 border-ink bg-white hover:bg-light"
+            @click="close"
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
         </div>
+        <slot />
       </div>
     </div>
   </Transition>

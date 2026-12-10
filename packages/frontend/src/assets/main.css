@@ -2,49 +2,50 @@
 @tailwind components;
 @tailwind utilities;
 
-/* color palette from <https://github.com/vuejs/theme> */
+/* Light theme only (see .scratch/game-feel/spec.md) */
 :root {
+  color-scheme: light;
+
   --vt-c-white: #ffffff;
-  --vt-c-blue: #88AAEE;
-  --vt-c-light-blue: #E0ECFF;
-  --vt-c-dark-blue: #3E5B9B;
-  --vt-c-yellow: #FFD91A;
-  --vt-c-orange: #EE9955;
-  --vt-c-red: #DD6677;
+  --vt-c-blue: #88aaee;
+  --vt-c-light-blue: #e0ecff;
+  --vt-c-yellow: #ffd91a;
+  --vt-c-orange: #ee9955;
+  --vt-c-red: #dd6677;
   --vt-c-white-soft: #f8f8f8;
-  --vt-c-white-mute: #f2f2f2;
-
   --vt-c-black: #181818;
-  --vt-c-black-soft: #222222;
-  --vt-c-black-mute: #282828;
-
-  --vt-c-indigo: #2c3e50; 
-
+  --vt-c-indigo: #2c3e50;
   --vt-c-divider-light-1: rgba(60, 60, 60, 0.29);
-  --vt-c-divider-light-2: rgba(60, 60, 60, 0.12);
-  --vt-c-divider-dark-1: rgba(84, 84, 84, 0.65);
-  --vt-c-divider-dark-2: rgba(84, 84, 84, 0.48);
 
-  --vt-c-text-light-1: var(--vt-c-indigo);
-  --vt-c-text-light-2: rgba(60, 60, 60, 0.66);
-  --vt-c-text-dark-1: var(--vt-c-white);
-  --vt-c-text-dark-2: rgba(235, 235, 235, 0.64);
-}
-
-/* semantic color variables for this project */
-:root {
   --color-background: var(--vt-c-light-blue);
   --color-primary: var(--vt-c-blue);
   --color-secondary: var(--vt-c-white-soft);
-  --color-yellow: var(--vt-c-yellow);  
+  --color-yellow: var(--vt-c-yellow);
   --color-orange: var(--vt-c-orange);
   --color-red: var(--vt-c-red);
   --color-light: var(--vt-c-light-blue);
   --color-border: var(--vt-c-black);
   --color-border-hover: var(--vt-c-divider-light-1);
-  --color-heading: var(--vt-c-text-light-1);
-  --color-text: var(--vt-c-text-light-1);
-  --section-gap: 160px;
+  --color-heading: var(--vt-c-indigo);
+  --color-text: var(--vt-c-indigo);
+
+  /* Heat (see GLOSSARY.md): the existing palette, cold to hot */
+  --color-heat-low: var(--vt-c-blue);
+  --color-heat-medium: var(--vt-c-yellow);
+  --color-heat-high: var(--vt-c-orange);
+  --color-heat-extreme: var(--vt-c-red);
+  --color-gold: #ffc93c;
+
+  /* Players: outside the heat palette, so a player never reads as a heat */
+  --color-me: #4fc1ae;
+  --color-partner: #b392f0;
+
+  --color-ink: var(--vt-c-black);
+  --color-muted: #4a5878;
+  --color-danger: #b4233c;
+
+  --font-display: 'Bricolage Grotesque Variable', 'Arial Black', system-ui, -apple-system,
+    sans-serif;
 }
 
 *,
@@ -52,7 +53,6 @@
 *::after {
   box-sizing: border-box;
   margin: 0;
-  font-weight: normal;
 }
 
 body {
@@ -61,9 +61,6 @@ body {
   background: var(--color-background);
   background-image: radial-gradient(var(--color-primary) 10%, transparent 10%);
   background-size: 15px 15px;
-  transition:
-    color 0.5s,
-    background-color 0.5s;
   line-height: 1.6;
   font-family:
     Inter,
@@ -84,26 +81,32 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-
 #app {
   margin: 0 auto;
-  font-weight: normal;
 }
 
-html, body, #app {
+html,
+body,
+#app {
   height: 100%;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
 }
 
 .bg-diagonal-dash {
   background-image: linear-gradient(
     45deg,
     transparent 24%,
-    black 25%, 
-    black 26%, 
+    black 25%,
+    black 26%,
     transparent 27%,
-    transparent 74%, 
-    black 75%, 
-    black 76%, 
+    transparent 74%,
+    black 75%,
+    black 76%,
     transparent 77%
   );
   background-size: 10px 10px; /* Adjust dash size */

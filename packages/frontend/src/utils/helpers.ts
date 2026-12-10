@@ -1,5 +1,21 @@
-import type { IconName } from '@/components/ui/BaseIcon.vue'
-import type { GameStatus, ResponseMessage, Round } from '@word-guesser/shared'
+import type { ResponseMessage, Round } from '@word-guesser/shared'
+
+// The server cuts longer texts (LIMITS in packages/backend/src/helpers.ts)
+export const GAME_NAME_MAX_LENGTH = 40
+export const USER_NAME_MAX_LENGTH = 30
+
+// The server names a game without a name after its id: give it a readable one instead
+export const defaultGameName = (userName: string): string =>
+  `Partie de ${userName.trim()}`.slice(0, GAME_NAME_MAX_LENGTH)
+
+// The pseudo this player chose, if any. Blocked storage counts as a first visit.
+export function savedUserName(): string {
+  try {
+    return localStorage.getItem('userName')?.trim() ?? ''
+  } catch {
+    return ''
+  }
+}
 
 // 32 random hex characters. getRandomValues also works on plain HTTP pages,
 // unlike crypto.randomUUID, and the server may be reached without HTTPS.
@@ -8,31 +24,11 @@ export function generateToken(): string {
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
 }
 
-export function formatTime(timestamp: number) {
-  const date = new Date(timestamp)
-  const hours = date.getHours().toString().padStart(2, '0')
-  const minutes = date.getMinutes().toString().padStart(2, '0')
-  return `${hours}:${minutes}`
-}
-
 export const formatDuration = (ms: number): string => {
   const minutes = Math.floor(ms / 60000) // Convert to minutes
   const seconds = Math.floor((ms % 60000) / 1000) // Get remaining seconds
 
   return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
-}
-
-export const computeGameStatusIcon = (status: GameStatus): IconName => {
-  switch (status) {
-    case 'win':
-      return 'diamond'
-    case 'loss':
-      return 'skull'
-    case 'started':
-      return 'cog'
-    case 'opened':
-      return 'door'
-  }
 }
 
 // A message's best score against the other words of its round:

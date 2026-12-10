@@ -14,6 +14,7 @@ import {
   MessageSimilarity,
   BotLevel,
   botLevels,
+  botLevelLabels,
   generateUID,
 } from '@word-guesser/shared'
 import { getSemanticScore } from './semantic.js'
@@ -367,7 +368,7 @@ export function areAllMessagesEquals(messages: ResponseMessage[], playersNumber:
 // The bot seat of a Solo game: the server plays for it (see bot moves in server.ts).
 export const buildBot = (level: BotLevel): User => ({
   userId: `bot-${generateUID()}`,
-  userName: `Bot (${level})`,
+  userName: `Bot (${botLevelLabels[level]})`,
   isBot: true,
 })
 

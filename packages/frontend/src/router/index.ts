@@ -13,6 +13,7 @@ const router = createRouter({
     },
     {
       path: '/game/:id',
+      name: 'game',
       component: GameView,
       props: true,
     },

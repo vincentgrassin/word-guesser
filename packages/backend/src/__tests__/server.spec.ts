@@ -304,7 +304,7 @@ describe('game server (WebSocket)', () => {
       expect(game.settings.status).toBe('started')
       expect(game.players).toEqual([
         { userId: 'alice', userName: 'alice-name' },
-        { userId: expect.stringMatching(/^bot-/), userName: 'Bot (hard)', isBot: true },
+        { userId: expect.stringMatching(/^bot-/), userName: 'Bot (difficile)', isBot: true },
       ])
     })
 
@@ -314,7 +314,7 @@ describe('game server (WebSocket)', () => {
 
       alice.send('CREATE_GAME', { content: soloGame })
 
-      expect(await alice.next('ERROR')).toBe('Solo mode is unavailable')
+      expect(await alice.next('ERROR')).toBe('Le mode Solo est indisponible')
     })
 
     it('counts a Solo game in progress in the per-address limit', async () => {
@@ -324,7 +324,7 @@ describe('game server (WebSocket)', () => {
 
       alice.send('CREATE_GAME', { content: soloGame })
 
-      expect(await alice.next('ERROR')).toMatch(/too many open games/i)
+      expect(await alice.next('ERROR')).toMatch(/trop de parties ouvertes/i)
     })
 
     // The bot plays at once, and always takes the first of its choices.
@@ -432,7 +432,7 @@ describe('game server (WebSocket)', () => {
 
       bob.send('JOIN_GAME', { gameId })
 
-      expect(await bob.next('ERROR')).toBe('This game is private')
+      expect(await bob.next('ERROR')).toBe('Cette partie est privée')
     })
 
     it('is deleted when its player quits it', async () => {
@@ -454,7 +454,7 @@ describe('game server (WebSocket)', () => {
       await restartServer({ stateFile })
 
       const [solo] = (await gamesSeenByCreator()).filter((g) => g.settings.type === 'solo')
-      expect(solo.players[1]).toMatchObject({ userName: 'Bot (hard)', isBot: true })
+      expect(solo.players[1]).toMatchObject({ userName: 'Bot (difficile)', isBot: true })
       rmSync(dir, { recursive: true, force: true })
     })
   })
@@ -469,7 +469,9 @@ describe('game server (WebSocket)', () => {
 
       alice.send('PLAY_ROUND', { gameId, content: 'deux mots' })
 
-      expect(await alice.next('ERROR')).toBe('One word only')
+      expect(await alice.next('ERROR')).toBe(
+        "Un seul mot : pas d'espace. Les tirets et apostrophes passent.",
+      )
     })
 
     it.each(['arc-en-ciel', "aujourd'hui", '  mer  '])('accepts %j', async (word) => {
@@ -710,7 +712,7 @@ describe('game server (WebSocket)', () => {
       alice.send('CREATE_GAME', { content: twoPlayerGame })
       alice.send('CREATE_GAME', { content: twoPlayerGame })
 
-      expect(await alice.next('ERROR')).toMatch(/too many messages/i)
+      expect(await alice.next('ERROR')).toMatch(/trop de messages/i)
       expect(await gamesSeenByNewcomer()).toHaveLength(2)
     })
 
@@ -744,7 +746,7 @@ describe('game server (WebSocket)', () => {
       // Changing user id does not help: the limit is per address
       bob.send('CREATE_GAME', { content: twoPlayerGame })
 
-      expect(await bob.next('ERROR')).toMatch(/too many open games/i)
+      expect(await bob.next('ERROR')).toMatch(/trop de parties ouvertes/i)
     })
 
     it('counts only the games still open', async () => {
