@@ -24,7 +24,7 @@ Not specified yet. When one is picked up, it gets its own folder under `.scratch
 Today a game is only won or lost, round 1 is free, and nothing makes you want to play again. Ideas to give each game stakes, variety and replay value (brainstorm of 2026-11-27). Suggested order: per-round timer + forbidden replays (see Game rules), then score, then imposed starting words.
 
 - **Per-round timer** (e.g. 15 s), instead of or on top of the global one: no time to overthink. Keeps the "no countdown" reveal of Game feel.
-- **Score** instead of win/loss only: fewer rounds and more time left give more points, shown as stars ("Fusion en 3 rounds ⭐⭐⭐"). Goes in the share text of Game feel.
+- **Score** instead of win/loss only: fewer rounds and more time left give more points, shown as stars ("Fusion en 3 rounds ⭐⭐⭐"). A first version, stars from the round count only, is in the Game feel end screen (`.scratch/game-feel/`, ticket 04); this idea is about adding the time left and real points.
 - **Imposed starting words**: each player gets a random word for round 1 (`volcan` / `bibliothèque`). Today round 1 is free, so games look alike.
 - **Daily challenge**: the same starting words for everyone on a given day, compare rounds to win. Builds on imposed starting words and the share text.
 - **Theme card** drawn at the start (cuisine, cinéma…): the shared word must fit it.
@@ -35,28 +35,25 @@ Today a game is only won or lost, round 1 is free, and nothing makes you want to
 
 ## Game feel
 
-The game screen feels flat: nothing moves or reacts at the key moments. Agreed direction (2026-11-27): everything revolves around **heat**, and the closer the words, the hotter and faster the screen pulses. Interactive mockup: https://claude.ai/artifact/QYzcddnCEFL3M3NnSBEpPw (2 players, scripted partner, simulated scores).
+Specified in `.scratch/game-feel/` (spec + tickets, French texts first). Mockup: https://claude.ai/artifact/QYzcddnCEFL3M3NnSBEpPw. Left for later:
 
-- **Reveal, no countdown** (a 3-2-1 is too heavy for a fast game): the partner's card flips as soon as the last player submits, then the gauge fills. Under one second, and the input is usable right away.
-- **Heat gauge**: continuous (raw score, not just 4 levels), blue → yellow → orange → red. Labels Froid / Tiède / Chaud / Brûlant. **Heartbeat pulse that speeds up with heat** (still, slow, fast + glow, very fast + tremble). Only the latest round pulses. Trend vs the previous round (↑ plus chaud / ↓ plus froid). The screen background takes a light tint of the latest heat.
-- **Same word = fusion** (not a stamp): both cards slide together and merge into one gold card, with a flash, a small screen shake, a chord and confetti in the heat colours.
-- **Partner presence**: a face-down card drops in when the partner has played ("Léa a joué ✓"); this is already in the data. A "typing…" indicator needs a backend event: later.
-- **Input as the centre piece**: large, docked at the bottom, refocused after each reveal, Enter to submit. Shakes and explains when a word is refused. Then "En attente de Léa…".
-- **Timer**: full-width bar at the top that shrinks, turns orange under 30 s and red under 10 s, using the same pulse language. Ticking sound in the last 10 s.
-- **The path**: rounds read top to bottom, newest at the bottom above the input. Each row is `my word ━ gauge ━ their word`, so you see the rows warm up until the fusion.
-- **End screen** instead of the modal. Win: the shared word, stats (rounds, time), path recap. Loss, not punishing: "closest with X and Y". A share text like `🟦🟨🟧🟥✨ en 4 rounds · 1:12`. No rematch button (dropped).
-- **Sound**, with a mute toggle remembered in the browser: pop on submit, tick when the partner plays, card flip, a heat note whose pitch rises with the score, a rising chord on match, a soft falling note on loss. Generated with Web Audio (no files) or CC0 sounds (Kenney).
-- **Visual identity**: keep the neo-brutalist base. Display font Bricolage Grotesque for titles and words. Remove the global `font-weight: normal` in `main.css`. One colour per player, **outside the heat palette** (teal, violet), with initial avatars. UI fully in French.
-- **Tech**: Vue `<Transition>` / `<TransitionGroup>` + CSS keyframes; a small canvas confetti (hand-written or `canvas-confetti`). Respect `prefers-reduced-motion`.
-- **Open question**: with 4 players (2 teams of 2, see Duel above), what does the screen show of the other team? At least an indicator of its progress.
+- **Other team on screen** (Duel): what the game screen shows of the other team, at least an indicator of its progress.
+- **Partner who leaves or disconnects**: today's behaviour is kept; show it on the game screen (their card, their thread, a message).
+- **Customise your avatar**: pick your colour and your avatar (icon or image) instead of the initial. Player colours must stay outside the heat palette.
+- **"Typing…" indicator** for the partner: needs a backend event.
+- **Share text and rematch**: dropped from the end screen for now.
 
-## UI text
+## Responsive
 
-- **Translate the UI texts into French**: every screen (lobby, game, modals, error messages sent by the backend). Also listed under Game feel ("UI fully in French"), but it can ship on its own, before the redesign.
+- **Check every screen on a phone** (lobby, game, modals, end screen): no horizontal scroll, readable words, input reachable above the on-screen keyboard. Fix what breaks.
 
 ## Lobby
 
-- Redesign the lobby (Solo games are only shown to their creator).
+Specified in `.scratch/lobby/` (spec + tickets). Mockup: https://claude.ai/artifact/9rj2VFoUhxmi1MDixNpXBE. Left for later:
+
+- **Example game on the lobby** (volcan / bibliothèque → feu / feu, with the heat of each round): dropped from the mockup on 2026-11-30, could come back as an animated demo.
+- **Rename "Word guesser"**: misleading, nothing is guessed, players converge on a word.
+- **Filter or search** in the open games, if the list grows.
 
 ## Semantics
 
